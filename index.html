@@ -348,37 +348,47 @@
 @media(prefers-reduced-motion:reduce){.hud-settings-panel,.showroom,.camera-hud,.replay-panel{scroll-behavior:auto}}
 
 
-/* ===== V3.1 HUD COLLISION FIX ===== */
-/* Boost stays in the left information lane; it no longer shares the radar's right lane. */
-#boostHud.boost-hud{top:166px!important;left:12px!important;right:auto!important;bottom:auto!important;width:min(220px,calc(100vw - 24px))!important;min-width:178px!important;max-width:220px!important;z-index:18!important}
-#radarPanel.radar-panel{top:246px!important;right:12px!important;left:auto!important;bottom:auto!important;width:194px!important;z-index:9!important}
-/* The lower camera strip duplicated the CAM button and sat on top of the mobile dash. */
+/* ===== V3.2 HUD LAYOUT: separated lanes + draggable defaults ===== */
+/* Default desktop lanes: left-side info, right-side radar. Inline user-drag positions may override these defaults. */
+#boostHud.boost-hud{top:166px;left:12px;right:auto;bottom:auto;width:min(220px,calc(100vw - 24px));min-width:178px;max-width:220px;z-index:18}
+#radarPanel.radar-panel{top:246px;right:12px;left:auto;bottom:auto;width:194px;max-width:194px;z-index:9}
+/* Use the single CAM button in the top action row; hide the redundant floating camera strip everywhere. */
+#cameraHud.camera-hud{display:none!important}
+@media(min-width:851px) and (max-width:1100px){.game-buttons.show{top:auto;right:12px;bottom:52px;left:auto}}
 @media(max-width:850px){
- /* On a narrow display, the right slot shows either the live radar or the track map, never both. */
- #boostHud.boost-hud{top:174px!important;left:8px!important;right:auto!important;bottom:auto!important;width:min(220px,calc(100vw - 164px))!important;min-width:0!important;max-width:calc(100vw - 164px)!important;padding:3px 6px!important}
- #boostHud .boost-hud-head>span{font-size:7px!important}
- #boostHud .boost-hud-head strong{font-size:10px!important}
- #boostHud .boost-reload-track{height:3px;margin:3px 0 2px}
- #boostHud>span:last-child{font-size:6px;line-height:1.05}
- #radarPanel.radar-panel{top:7px!important;bottom:auto!important;right:7px!important;left:auto!important;width:144px!important;max-width:144px!important}
- #cameraHud.camera-hud{display:none!important}
- .racing-dash{bottom:8px!important}
- body.mobile-controls-active .racing-dash{left:7px!important;bottom:124px!important;transform:none!important;width:calc(100vw - 164px)!important;min-width:0!important;grid-template-columns:48px minmax(0,1fr) 52px!important;gap:3px!important;padding:6px!important}
- body.mobile-controls-active #boostHud.boost-hud,body.mobile-controls-active #lapTimesPanel.lap-times-panel,body.mobile-controls-active #controlGuide.control-guide{display:none!important}
+  #lapTimesPanel.lap-times-panel{top:146px;left:8px;max-height:34px;overflow:auto;overscroll-behavior:contain}
+  #boostHud.boost-hud{top:188px;left:8px;right:auto;bottom:auto;width:min(220px,calc(100vw - 164px));min-width:0;max-width:220px;padding:5px 7px}
+  #boostHud .boost-hud-head>span{font-size:7px;letter-spacing:.04em}
+  #boostHud .boost-hud-head strong{font-size:10px}
+  #boostHud .boost-reload-track{height:4px;margin:4px 0 3px}
+  #boostHud>span:last-child{font-size:7px;line-height:1.15}
+  #radarPanel.radar-panel{top:7px;right:7px;left:auto;bottom:auto;width:126px;max-width:126px;padding:6px}
+  #trackMapPanel.track-map{top:7px;right:7px;left:auto;width:126px;max-width:126px}
+  .game-buttons.show{top:7px;left:7px;right:auto;bottom:auto;gap:5px}
+  .game-buttons .mini-btn{padding:6px 8px;font-size:9px}
+  .racing-dash{bottom:8px}
+  body.mobile-controls-active .racing-dash{left:7px;bottom:124px;transform:none;width:calc(100vw - 164px);min-width:0;grid-template-columns:48px minmax(0,1fr) 52px;gap:3px;padding:6px}
+  body.mobile-controls-active #controlGuide.control-guide,body.mobile-controls-active #lapTimesPanel.lap-times-panel,body.mobile-controls-active #boostHud.boost-hud{display:none!important}
 }
 @media(max-width:480px){
- #boostHud.boost-hud{top:174px!important;left:7px!important;width:calc(100vw - 164px)!important;max-width:calc(100vw - 164px)!important;padding:3px 6px!important}
- #radarPanel.radar-panel{right:7px!important;top:7px!important;width:126px!important;max-width:126px!important;padding:6px!important}
+  #lapTimesPanel.lap-times-panel{top:146px;left:7px;max-height:34px}
+  #boostHud.boost-hud{top:188px;left:7px;width:min(220px,calc(100vw - 164px));max-width:220px;padding:5px 7px}
+  #radarPanel.radar-panel{right:7px;top:7px;width:126px;max-width:126px;padding:6px}
+  #trackMapPanel.track-map{right:7px;top:7px;width:126px;max-width:126px}
+  #controlGuide.control-guide{top:58px;left:7px;right:auto;width:calc(100vw - 164px);max-width:calc(100vw - 164px)}
+}
+@media(max-width:380px){
+  #boostHud.boost-hud{width:calc(100vw - 164px);max-width:calc(100vw - 164px);min-width:0}
+  #radarPanel.radar-panel,#trackMapPanel.track-map{width:112px;max-width:112px}
+  #controlGuide.control-guide{width:calc(100vw - 140px);max-width:calc(100vw - 140px)}
 }
 @media(max-height:520px) and (max-width:850px){
- #boostHud.boost-hud{top:174px!important}
- #draftHud.draft-hud{display:none!important}
- .racing-dash{bottom:8px!important}
- body.mobile-controls-active .racing-dash{left:7px!important;bottom:124px!important;transform:none!important;width:calc(100vw - 164px)!important;min-width:0!important;grid-template-columns:48px minmax(0,1fr) 52px!important;gap:3px!important;padding:6px!important}
- body.mobile-controls-active #boostHud.boost-hud,body.mobile-controls-active #lapTimesPanel.lap-times-panel,body.mobile-controls-active #controlGuide.control-guide{display:none!important}
+  #draftHud.draft-hud{display:none}
+  .racing-dash{bottom:8px}
+  body.mobile-controls-active .racing-dash{left:7px;bottom:124px;transform:none;width:calc(100vw - 164px);min-width:0;grid-template-columns:48px minmax(0,1fr) 52px;gap:3px;padding:6px}
+  body.mobile-controls-active #controlGuide.control-guide,body.mobile-controls-active #lapTimesPanel.lap-times-panel,body.mobile-controls-active #boostHud.boost-hud{display:none!important}
 }
-/* Keep lap history readable and bounded so it cannot grow over the boost panel. */
-@media(max-width:850px){#lapTimesPanel.lap-times-panel{max-height:38px;overflow:auto;overscroll-behavior:contain}}
+@media(max-width:850px){#lapTimesPanel.lap-times-panel{max-height:34px;overflow:auto;overscroll-behavior:contain}}
 </style>
 </head>
 <body>
@@ -509,7 +519,13 @@ let raceState = null;
 let raceResultsShown = false;
 let remotePlayers = new Map();
 let latestPlayers = [];
-let targetLocal = null;
+// 서버 스냅샷은 기존 30Hz 그대로 받고, 화면에서는 약간 늦춘 샘플을 매 프레임 보간합니다.
+const LOCAL_RENDER_DELAY_MS = 45;
+const REMOTE_RENDER_DELAY_MS = 58;
+const SNAPSHOT_BUFFER_LIMIT = 9;
+let localSnapshotBuffer = [];
+let cameraFollowYaw = null;
+let cameraLookTarget = null;
 let controls = { forward:false, reverse:false, left:false, right:false, brake:false };
 let lastInputAt = 0;
 let toastTimer = null;
@@ -656,7 +672,7 @@ function chooseMap(mapId, fromServer=false){
 function safeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(error){console.warn('설정 저장을 건너뜁니다.',error);}}
 function safeLoad(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback;}catch{return fallback;}}
 // HUD 좌표 저장 형식이 바뀐 버전에서는 이전의 겹친 패널 위치를 한 번 초기화합니다.
-const HUD_LAYOUT_VERSION=3;
+const HUD_LAYOUT_VERSION=4;
 if(Number(safeLoad('mistwood-hud-layout-version',0))<HUD_LAYOUT_VERSION){safeStore('mistwood-hud-layouts',{});safeStore('mistwood-hud-layout-version',HUD_LAYOUT_VERSION);}
 function setCameraMode(mode){
  if(!CAMERA_MODES.some(item=>item.id===mode))return;cameraMode=mode;
@@ -719,7 +735,7 @@ function resetHudLayout(){for(const id of HUD_DRAG_IDS){const node=el(id);if(!no
 function applyHudPreset(mode){
  if(mode==='compact'){for(const key of Object.keys(hudVisibility))hudVisibility[key]=['raceHud','racingDash','trackMapPanel','radarPanel','boostHud'].includes(key);applyHudScale(.88);}
  else {for(const key of Object.keys(hudVisibility))hudVisibility[key]=true;applyHudScale(1);}
- if(innerWidth<=600&&hudVisibility.trackMapPanel&&hudVisibility.radarPanel)hudVisibility.trackMapPanel=false;
+ if(innerWidth<=850&&hudVisibility.trackMapPanel&&hudVisibility.radarPanel)hudVisibility.trackMapPanel=false;
  applyHudVisibility();
 }
 function openGameSettings(){el('gameSettingsOverlay').classList.add('show');applyHudVisibility();applyGraphicsQuality(false);}
@@ -1289,8 +1305,8 @@ function renderControlGuide(){
  const guide=el('controlGuide');if(!guide)return;
  guide.classList.toggle('show',roomStarted);
  el('controlGuideText').innerHTML=selectedDevice==='mobile'
-  ? '<span><b>▲</b> 가속</span><span><b>▼</b> 후진</span><span><b>◀ / ▶</b> 조향</span><span><b>BRAKE</b> 제동</span><span><b>BOOST</b> 부스트</span>'
-  : '<span><b>W / ↑</b> 가속</span><span><b>S / ↓</b> 후진</span><span><b>A / D</b> 조향</span><span><b>SPACE</b> 브레이크</span><span><b>F</b> 부스트';
+  ? '<span><b>▲</b> 가속</span><span><b>▼</b> 후진</span><span><b>◀ / ▶</b> 조향</span><span><b>BRAKE</b> 제동</span><span><b>BOOST</b> 부스트</span><span><b>CAM</b> 카메라 변경'
+  : '<span><b>W / ↑</b> 가속</span><span><b>S / ↓</b> 후진</span><span><b>A / D</b> 조향</span><span><b>SPACE</b> 브레이크</span><span><b>F</b> 부스트</span><span><b>C</b> 카메라 변경';
 }
 function updateLobby(state){
  el('roomLobby').classList.add('show');el('roomCodeLabel').textContent=`ROOM ${state.roomCode}`;
@@ -1330,7 +1346,7 @@ function returnToLobbyView(){
  spectatorMode=false;spectatorId=null;spectatorCameraInitialized=false;spectatorCameraKeys.clear();document.body.classList.remove('mobile-controls-active');
  el('spectatorHud').classList.remove('show');el('spectatorBoard').classList.remove('show');el('cameraHud').classList.remove('show');el('radarPanel').classList.remove('show');el('replayPanel').classList.remove('show');replayMode=false;el('gameSettingsOverlay').classList.remove('show');el('startOverlay').style.display='flex';el('controlGuide').classList.remove('show');el('finishCountdownHud').classList.remove('show');el('gameHud').classList.remove('show');el('rightHud').classList.remove('show');el('gameButtons').classList.remove('show');el('mobileControls').classList.remove('show');el('raceHud').classList.remove('show');el('lapTimesPanel').classList.remove('show');el('startCountdown').classList.remove('show');el('boostHud').classList.remove('show');el('draftHud').classList.remove('show');el('racingDash').classList.remove('show');el('trackMapPanel').classList.remove('show');el('dashDriverStrip').classList.remove('show');el('raceResultOverlay').classList.remove('show');raceResultsShown=false;raceState=null;controls={forward:false,reverse:false,left:false,right:false,brake:false};
 }
-function resetToGarage(){roomCode='';localPlayerId=null;hostId='';roomStarted=false;latestPlayers=[];roomEntryPending=false;spectatorMode=false;spectatorId=null;spectatorCameraInitialized=false;for(const p of remotePlayers.values()){disposeBoostSmokeEmitter(p.root);disposeTireEffects(p.root);scene?.remove(p.root);}remotePlayers.clear();if(localRoot){disposeBoostSmokeEmitter(localRoot);disposeTireEffects(localRoot);scene?.remove(localRoot);localRoot=null;}el('roomLobby').classList.remove('show');returnToLobbyView();setStatus('방에서 나왔습니다. 공개 방 목록을 새로고침합니다.');refreshRoomBrowser();}
+function resetToGarage(){roomCode='';localPlayerId=null;hostId='';roomStarted=false;latestPlayers=[];localSnapshotBuffer=[];cameraFollowYaw=null;cameraLookTarget=null;roomEntryPending=false;spectatorMode=false;spectatorId=null;spectatorCameraInitialized=false;for(const p of remotePlayers.values()){disposeBoostSmokeEmitter(p.root);disposeTireEffects(p.root);scene?.remove(p.root);}remotePlayers.clear();if(localRoot){disposeBoostSmokeEmitter(localRoot);disposeTireEffects(localRoot);scene?.remove(localRoot);localRoot=null;}el('roomLobby').classList.remove('show');returnToLobbyView();setStatus('방에서 나왔습니다. 공개 방 목록을 새로고침합니다.');refreshRoomBrowser();}
 
 function setControl(name,value){controls[name]=value;}
 window.addEventListener('keydown',e=>{
@@ -1360,7 +1376,7 @@ el('cameraCycleBtn').addEventListener('click',()=>cycleCamera(1));el('cameraNext
 el('gameSettingsBtn').addEventListener('click',openGameSettings);el('settingsCloseBtn').addEventListener('click',closeGameSettings);el('gameSettingsOverlay').addEventListener('click',e=>{if(e.target===el('gameSettingsOverlay'))closeGameSettings();});
 el('graphicsQualityButtons').addEventListener('click',e=>{const btn=e.target.closest('[data-quality]');if(!btn)return;graphicsQuality=btn.dataset.quality;applyGraphicsQuality(true);});
 el('soundEnabledToggle').addEventListener('change',e=>setSoundEnabled(e.target.checked));el('soundVolumeSlider').addEventListener('input',e=>{soundVolume=Math.max(0,Math.min(1,Number(e.target.value)/100));safeStore('mistwood-sound-volume',soundVolume);});
-document.querySelectorAll('[data-hud-toggle]').forEach(input=>input.addEventListener('change',()=>{const key=input.dataset.hudToggle;hudVisibility[key]=input.checked;if(innerWidth<=600&&input.checked&&key==='radarPanel')hudVisibility.trackMapPanel=false;if(innerWidth<=600&&input.checked&&key==='trackMapPanel')hudVisibility.radarPanel=false;applyHudVisibility();}));
+document.querySelectorAll('[data-hud-toggle]').forEach(input=>input.addEventListener('change',()=>{const key=input.dataset.hudToggle;hudVisibility[key]=input.checked;if(innerWidth<=850&&input.checked&&key==='radarPanel')hudVisibility.trackMapPanel=false;if(innerWidth<=850&&input.checked&&key==='trackMapPanel')hudVisibility.radarPanel=false;applyHudVisibility();}));
 el('hudScaleSlider').addEventListener('input',e=>applyHudScale(Number(e.target.value)/100));el('hudResetBtn').addEventListener('click',()=>{resetHudLayout();applyHudPreset('full');});el('hudCompactBtn').addEventListener('click',()=>applyHudPreset('compact'));el('hudFullBtn').addEventListener('click',()=>applyHudPreset('full'));
 document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio,{passive:true});
 
@@ -1383,7 +1399,7 @@ spectatorCanvas.addEventListener('pointerdown',e=>{if(!spectatorMode||spectatorC
 spectatorCanvas.addEventListener('pointermove',e=>{if(!spectatorDragging||!spectatorLastPointer)return;const dx=e.clientX-spectatorLastPointer.x,dy=e.clientY-spectatorLastPointer.y;spectatorLastPointer={x:e.clientX,y:e.clientY};spectatorFreeYaw-=dx*.004;spectatorFreePitch=Math.max(-1.15,Math.min(.65,spectatorFreePitch+dy*.003));});
 const endSpectatorDrag=()=>{spectatorDragging=false;spectatorLastPointer=null;};spectatorCanvas.addEventListener('pointerup',endSpectatorDrag);spectatorCanvas.addEventListener('pointercancel',endSpectatorDrag);
 graphicsQuality=safeLoad('mistwood-graphics-quality','balanced');if(!GRAPHICS_PRESETS[graphicsQuality])graphicsQuality='balanced';
-hudVisibility={...hudVisibility,...safeLoad('mistwood-hud-visibility',{})};hudScale=Number(safeLoad('mistwood-hud-scale',1))||1;if(innerWidth<=600&&hudVisibility.trackMapPanel&&hudVisibility.radarPanel)hudVisibility.trackMapPanel=false;
+hudVisibility={...hudVisibility,...safeLoad('mistwood-hud-visibility',{})};hudScale=Number(safeLoad('mistwood-hud-scale',1))||1;if(innerWidth<=850&&hudVisibility.trackMapPanel&&hudVisibility.radarPanel)hudVisibility.trackMapPanel=false;
 soundEnabled=safeLoad('mistwood-sound-enabled',true)!==false;{const savedVolume=Number(safeLoad('mistwood-sound-volume',.55));soundVolume=Number.isFinite(savedVolume)?Math.max(0,Math.min(1,savedVolume)):.55;}
 fillMapSelector();renderTuneFields();renderGarage();bindShowroomInput();applyHudVisibility();applyHudScale(hudScale);el('soundEnabledToggle').checked=soundEnabled;el('soundVolumeSlider').value=String(Math.round(soundVolume*100));applyGraphicsQuality(false);attachHudDragging();setCameraMode('chase');connectServer();
 
@@ -2449,15 +2465,78 @@ function makePlayerRoot(player){
 }
 function updateVehicleOnRoot(root,vehicleId){
  const current=root.userData.model;if(current)root.remove(current);const model=buildModel(root,vehicleId);root.userData.model=model;}
+function makeVisualSnapshot(player,time=performance.now()){
+ return {t:time,x:Number(player.x)||0,z:Number(player.z)||0,yaw:Number(player.yaw)||0,speed:Number(player.speed)||0,
+  controls:player.controls?{...player.controls}:{},surface:player.surface||'road',boostRemaining:Math.max(0,Number(player.boostRemaining)||0)};
+}
+function pushVisualSnapshot(buffer,player,forceReset=false){
+ const frame=makeVisualSnapshot(player);
+ if(forceReset||!buffer.length){buffer.length=0;buffer.push(frame);return frame;}
+ const last=buffer[buffer.length-1];
+ if(frame.t<=last.t)frame.t=last.t+.01;
+ buffer.push(frame);
+ while(buffer.length>SNAPSHOT_BUFFER_LIMIT)buffer.shift();
+ return frame;
+}
+function sampleVisualSnapshot(buffer,renderTime,maxExtrapolationMs=35){
+ if(!buffer?.length)return null;
+ if(buffer.length===1)return buffer[0];
+ let upper=buffer.findIndex(frame=>frame.t>=renderTime);
+ if(upper===0)return buffer[0];
+ if(upper>0){
+  const a=buffer[upper-1],b=buffer[upper],alpha=Math.max(0,Math.min(1,(renderTime-a.t)/Math.max(1,b.t-a.t)));
+  return {t:renderTime,x:a.x+(b.x-a.x)*alpha,z:a.z+(b.z-a.z)*alpha,yaw:lerpAngle(a.yaw,b.yaw,alpha),
+   speed:a.speed+(b.speed-a.speed)*alpha,controls:alpha<.5?a.controls:b.controls,surface:alpha<.5?a.surface:b.surface,
+   boostRemaining:a.boostRemaining+(b.boostRemaining-a.boostRemaining)*alpha};
+ }
+ const last=buffer[buffer.length-1];
+ const extraSeconds=Math.min(maxExtrapolationMs,Math.max(0,renderTime-last.t))/1000;
+ // 최신 패킷이 잠깐 늦어져도 35ms까지만 속도·방향으로 짧게 예측해 멈칫함을 줄입니다.
+ const predictedSpeed=last.speed;
+ return {...last,t:renderTime,x:last.x-Math.sin(last.yaw)*predictedSpeed*extraSeconds,z:last.z-Math.cos(last.yaw)*predictedSpeed*extraSeconds};
+}
 function syncPlayerVisuals(players,snap=false){
  if(!scene||!players)return;
  const seen=new Set();
- for(const p of players){seen.add(p.id);
-  if(p.id===localPlayerId){if(!localRoot){localRoot=makePlayerRoot(p);localRoot.userData.isLocal=true;localRoot.position.set(p.x,0,p.z);localRoot.rotation.y=p.yaw;}if(localRoot.userData.label)localRoot.userData.label.visible=false;if(localRoot.userData.vehicleId!==p.vehicleId){updateVehicleOnRoot(localRoot,p.vehicleId);localRoot.userData.vehicleId=p.vehicleId;}if(snap){localRoot.position.set(p.x,0,p.z);localRoot.rotation.y=p.yaw;}updatePlayerBoostVisual(localRoot,p);localRoot.userData.currentControls=p.controls?{...p.controls}:{};localRoot.userData.surface=p.surface||'road';targetLocal={x:p.x,z:p.z,yaw:p.yaw,speed:p.speed};el('speedValue').textContent=String(Math.round(Math.abs(p.speed)*3.6));}
-  else{let entry=remotePlayers.get(p.id);if(!entry){const root=makePlayerRoot(p);root.userData.vehicleId=p.vehicleId;root.position.set(p.x,0,p.z);root.rotation.y=p.yaw;entry={root,target:{x:p.x,z:p.z,yaw:p.yaw},name:p.name};remotePlayers.set(p.id,entry);}if(entry.root.userData.label)entry.root.userData.label.visible=true;if(entry.root.userData.vehicleId!==p.vehicleId){updateVehicleOnRoot(entry.root,p.vehicleId);entry.root.userData.vehicleId=p.vehicleId;}if(snap){entry.root.position.set(p.x,0,p.z);entry.root.rotation.y=p.yaw;}updatePlayerBoostVisual(entry.root,p);entry.root.userData.currentControls=p.controls?{...p.controls}:{};entry.root.userData.surface=p.surface||'road';entry.target={x:p.x,z:p.z,yaw:p.yaw};entry.root.userData.label.material.rotation=0;}
+ for(const p of players){
+  seen.add(p.id);
+  if(p.id===localPlayerId){
+   const firstLocal=!localRoot;
+   if(firstLocal){localRoot=makePlayerRoot(p);localRoot.userData.isLocal=true;localRoot.position.set(p.x,0,p.z);localRoot.rotation.y=p.yaw;}
+   if(localRoot.userData.label)localRoot.userData.label.visible=false;
+   if(localRoot.userData.vehicleId!==p.vehicleId){updateVehicleOnRoot(localRoot,p.vehicleId);localRoot.userData.vehicleId=p.vehicleId;}
+   const sample=pushVisualSnapshot(localSnapshotBuffer,p,snap||firstLocal);
+   if(snap||firstLocal){localRoot.position.set(sample.x,0,sample.z);localRoot.rotation.y=sample.yaw;cameraFollowYaw=sample.yaw;cameraLookTarget=null;}
+   updatePlayerBoostVisual(localRoot,p);
+   localRoot.userData.currentControls=p.controls?{...p.controls}:{};
+   localRoot.userData.surface=p.surface||'road';
+   el('speedValue').textContent=String(Math.round(Math.abs(p.speed)*3.6));
+  }else{
+   let entry=remotePlayers.get(p.id);
+   const firstRemote=!entry;
+   if(firstRemote){
+    const root=makePlayerRoot(p);root.userData.vehicleId=p.vehicleId;root.position.set(p.x,0,p.z);root.rotation.y=p.yaw;
+    entry={root,target:{x:p.x,z:p.z,yaw:p.yaw},name:p.name,snapshots:[]};remotePlayers.set(p.id,entry);
+   }
+   if(entry.root.userData.label)entry.root.userData.label.visible=true;
+   if(entry.root.userData.vehicleId!==p.vehicleId){updateVehicleOnRoot(entry.root,p.vehicleId);entry.root.userData.vehicleId=p.vehicleId;}
+   const sample=pushVisualSnapshot(entry.snapshots,p,snap||firstRemote);
+   if(snap||firstRemote){entry.root.position.set(sample.x,0,sample.z);entry.root.rotation.y=sample.yaw;}
+   updatePlayerBoostVisual(entry.root,p);
+   entry.root.userData.currentControls=p.controls?{...p.controls}:{};
+   entry.root.userData.surface=p.surface||'road';
+   entry.target={x:p.x,z:p.z,yaw:p.yaw};
+   entry.root.userData.label.material.rotation=0;
+  }
  }
- for(const [id,entry] of remotePlayers){if(!seen.has(id)){disposeBoostSmokeEmitter(entry.root);disposeTireEffects(entry.root);scene.remove(entry.root);entry.root.traverse(o=>{if(o.isSprite)o.material.map?.dispose();});remotePlayers.delete(id);}}
- const list=players.slice().sort((a,b)=>(a.position||99)-(b.position||99)).map(p=>`<div>${p.position||'-'}. ${p.host?'👑 ':''}${escapeHtml(p.name)}${p.id===localPlayerId?' (나)':''}</div>`).join('');el('onlineList').innerHTML=list;el('driverCount').textContent=`${players.length}/8`;
+ for(const [id,entry] of remotePlayers){
+  if(!seen.has(id)){
+   disposeBoostSmokeEmitter(entry.root);disposeTireEffects(entry.root);scene.remove(entry.root);
+   entry.root.traverse(o=>{if(o.isSprite)o.material.map?.dispose();});remotePlayers.delete(id);
+  }
+ }
+ const list=players.slice().sort((a,b)=>(a.position||99)-(b.position||99)).map(p=>`<div>${p.position||'-'}. ${p.host?'👑 ':''}${escapeHtml(p.name)}${p.id===localPlayerId?' (나)':''}</div>`).join('');
+ el('onlineList').innerHTML=list;el('driverCount').textContent=`${players.length}/8`;
 }
 function lerpAngle(a,b,t){let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t;}
 function animate(){requestAnimationFrame(animate);
@@ -2467,10 +2546,17 @@ function animate(){requestAnimationFrame(animate);
  tickReplay();
  if(!renderer||!scene||!camera||!clock){tickShowroom(0);return;}
  const dt=Math.min(.05,clock.getDelta()),now=performance.now();
- const localAlpha=1-Math.exp(-22*dt),remoteAlpha=1-Math.exp(-18*dt),cameraAlpha=1-Math.exp(-8*dt);
- if(localRoot&&!replayMode&&targetLocal){localRoot.position.x+=(targetLocal.x-localRoot.position.x)*localAlpha;localRoot.position.z+=(targetLocal.z-localRoot.position.z)*localAlpha;localRoot.rotation.y=lerpAngle(localRoot.rotation.y,targetLocal.yaw,localAlpha);}
+ const cameraAlpha=1-Math.exp(-5.4*dt);
+ // 서버의 30Hz 주행 샘플을 렌더 프레임마다 보간해 차량 자체의 좌우 떨림을 줄입니다.
+ if(localRoot&&!replayMode){
+  const visual=sampleVisualSnapshot(localSnapshotBuffer,now-LOCAL_RENDER_DELAY_MS);
+  if(visual){localRoot.position.set(visual.x,0,visual.z);localRoot.rotation.y=visual.yaw;localRoot.userData.visualSpeed=visual.speed;localRoot.userData.currentControls=visual.controls;localRoot.userData.surface=visual.surface;}
+ }
  if(localRoot){animateVehicleParts(localRoot,dt);updateBoostSmoke(localRoot,dt,now);updateTireEffects(localRoot,dt,now);}
- for(const entry of remotePlayers.values()){const t=entry.target;if(!replayMode){entry.root.position.x+=(t.x-entry.root.position.x)*remoteAlpha;entry.root.position.z+=(t.z-entry.root.position.z)*remoteAlpha;entry.root.rotation.y=lerpAngle(entry.root.rotation.y,t.yaw,remoteAlpha);}animateVehicleParts(entry.root,dt);updateBoostSmoke(entry.root,dt,now);updateTireEffects(entry.root,dt,now);}
+ for(const entry of remotePlayers.values()){
+  if(!replayMode){const visual=sampleVisualSnapshot(entry.snapshots,now-REMOTE_RENDER_DELAY_MS);if(visual){entry.root.position.set(visual.x,0,visual.z);entry.root.rotation.y=visual.yaw;entry.root.userData.visualSpeed=visual.speed;entry.root.userData.currentControls=visual.controls;entry.root.userData.surface=visual.surface;}}
+  animateVehicleParts(entry.root,dt);updateBoostSmoke(entry.root,dt,now);updateTireEffects(entry.root,dt,now);
+ }
  updateEngineAudio();tickShowroom(dt);
  if(spectatorMode){
   camera.up.set(0,1,0);
@@ -2496,14 +2582,29 @@ function animate(){requestAnimationFrame(animate);
    else {const bounds=getTrackOverview();const desired=new THREE.Vector3(bounds.x,70,bounds.z+70);camera.position.lerp(desired,cameraAlpha);camera.lookAt(bounds.x,0,bounds.z);}
   }
  }else if(localRoot){
-  const mode=CAMERA_MODES.find(item=>item.id===cameraMode)||CAMERA_MODES[0];const yaw=localRoot.rotation.y;
+  const mode=CAMERA_MODES.find(item=>item.id===cameraMode)||CAMERA_MODES[0];
+  const speed=Math.abs(Number(localRoot.userData.visualSpeed)||0);
+  const rawYaw=localRoot.rotation.y;
+  if(cameraFollowYaw===null)cameraFollowYaw=rawYaw;
+  // 정차 중에는 핸들 입력만으로 카메라가 좌우로 흔들리지 않게 하고,
+  // 주행 중에는 차체 방향을 천천히 따라가도록 저역통과 보간합니다.
+  const yawFollowRate=speed<1.5?0.9:(cameraMode==='chase'?5.8:7.5);
+  if(speed>=1.5)cameraFollowYaw=lerpAngle(cameraFollowYaw,rawYaw,1-Math.exp(-yawFollowRate*dt));
+  const yaw=cameraFollowYaw,cos=Math.cos(yaw),sin=Math.sin(yaw);
   let localPos,lookLocal;
   if(cameraMode==='hood'){localPos=new THREE.Vector3(0,1.65,-1.38);lookLocal=new THREE.Vector3(0,1.48,-28);}
   else if(cameraMode==='cockpit'){localPos=new THREE.Vector3(0,1.27,-.08);lookLocal=new THREE.Vector3(0,1.20,-30);}
   else if(cameraMode==='bumper'){localPos=new THREE.Vector3(0,.92,-2.65);lookLocal=new THREE.Vector3(0,.95,-34);}
   else{localPos=new THREE.Vector3(0,7.3,13);lookLocal=new THREE.Vector3(0,1.5,-12);}
-  const desired=localRoot.localToWorld(localPos.clone());const look=localRoot.localToWorld(lookLocal.clone());camera.position.lerp(desired,cameraAlpha);camera.lookAt(look);
-  const speed=Math.abs(Number(localRoot.userData.visualSpeed)||0);const targetFov=mode.fov+Math.min(9,speed*.18);camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-2.8*dt));camera.updateProjectionMatrix();
+  const toWorld=local=>new THREE.Vector3(localRoot.position.x+local.x*cos+local.z*sin,localRoot.position.y+local.y,localRoot.position.z-local.x*sin+local.z*cos);
+  const desired=toWorld(localPos),look=toWorld(lookLocal);
+  const positionRate=cameraMode==='chase'?8.0:9.0;
+  camera.position.lerp(desired,1-Math.exp(-positionRate*dt));
+  if(!cameraLookTarget)cameraLookTarget=look.clone();
+  else cameraLookTarget.lerp(look,1-Math.exp(-12*dt));
+  camera.lookAt(cameraLookTarget);
+  // 속도에 따른 시야각 변화는 작게 제한해 가속할 때 화면이 과하게 줌인/아웃되지 않게 합니다.
+  const targetFov=mode.fov+Math.min(2.2,speed*.045);camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-2.2*dt));camera.updateProjectionMatrix();
  }
  renderer.render(scene,camera);
 }
