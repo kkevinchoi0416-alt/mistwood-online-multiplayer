@@ -534,15 +534,14 @@ let lastRaceHudUpdate = 0;
 const CAMERA_MODES = [
  {id:'chase',label:'후방 추적',fov:64},
  {id:'hood',label:'보닛',fov:72},
- {id:'cockpit',label:'운전석',fov:78},
  {id:'bumper',label:'범퍼',fov:76}
 ];
 let cameraMode = 'chase';
 const GRAPHICS_PRESETS = {
- performance:{label:'성능',pixelRatio:1.0,shadows:false,trees:150,fogFar:470},
- balanced:{label:'균형',pixelRatio:1.25,shadows:true,trees:300,fogFar:650},
- quality:{label:'고품질',pixelRatio:1.5,shadows:true,trees:430,fogFar:760},
- ultra:{label:'최고',pixelRatio:1.8,shadows:true,trees:560,fogFar:900}
+ performance:{label:'성능',pixelRatio:1.0,shadows:false,trees:1100,fogFar:560},
+ balanced:{label:'균형',pixelRatio:1.25,shadows:true,trees:2600,fogFar:760},
+ quality:{label:'고품질',pixelRatio:1.5,shadows:true,trees:3900,fogFar:920},
+ ultra:{label:'최고',pixelRatio:1.8,shadows:true,trees:5200,fogFar:1080}
 };
 let graphicsQuality = 'balanced';
 let sunLight = null;
@@ -2339,18 +2338,112 @@ function buildForestTrack(){
  disposeGroup(trackGroup);disposeGroup(forestGroup);
  trackGroup=new THREE.Group();forestGroup=new THREE.Group();scene.add(trackGroup);scene.add(forestGroup);
  const samples=sampleTrackForDrawing(map);makeSelectedTrack(map);
- const trunkGeo=new THREE.CylinderGeometry(.22,.34,3.7,7),leafGeo=new THREE.ConeGeometry(2.5,7.5,7);
- const trunkMat=new THREE.MeshStandardMaterial({color:0x594330,roughness:1}),leafMat=new THREE.MeshStandardMaterial({color:0x1b5539,roughness:1});
- const treeLimit=getQualityConfig().trees;const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeLimit),leaves=new THREE.InstancedMesh(leafGeo,leafMat,treeLimit);const dummy=new THREE.Object3D();let n=0;
- for(let tries=0;tries<6500&&n<treeLimit;tries++){
-  const x=(Math.random()-.5)*980,z=(Math.random()-.5)*1180;
-  // 어떤 맵을 선택해도 나무가 도로 위로 겹치지 않도록 중심선과의 거리를 검사합니다.
-  if(distanceToPath(x,z,samples)<map.width/2+12)continue;
-  const scale=.75+Math.random()*1.25;dummy.position.set(x,1.5*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=Math.random()*Math.PI*2;dummy.updateMatrix();trunks.setMatrixAt(n,dummy.matrix);
-  dummy.position.y=6.1*scale;dummy.scale.setScalar(scale);dummy.updateMatrix();leaves.setMatrixAt(n,dummy.matrix);n++;
+ const halfWidth=(Number(map.width)||22)*.5;
+ // 나무는 단순 무작위로 흩뿌리는 대신 도로 양쪽의 숲 띠를 따라 여러 겹으로 배치합니다.
+ // 도로 중심선부터 나무 수관 반경과 안전 여유를 빼고도 충분한 간격이 남는 위치만 허용합니다.
+ const treeLimit=getQualityConfig().trees;
+ const trunkGeo=new THREE.CylinderGeometry(.22,.34,3.7,7);
+ const upperLeafGeo=new THREE.ConeGeometry(2.5,7.5,7);
+ const lowerLeafGeo=new THREE.ConeGeometry(2.22,5.7,7);
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x594330,roughness:1});
+ const leafMat=new THREE.MeshStandardMaterial({color:0x1b5539,roughness:1});
+ const lowerLeafMat=new THREE.MeshStandardMaterial({color:0x245f3c,roughness:1});
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeLimit);
+ const upperLeaves=new THREE.InstancedMesh(upperLeafGeo,leafMat,treeLimit);
+ const lowerLeaves=new THREE.InstancedMesh(lowerLeafGeo,lowerLeafMat,treeLimit);
+ const dummy=new THREE.Object3D();
+ const leafColor=new THREE.Color(),trunkColor=new THREE.Color();
+ const accepted=[];
+ const cellSize=8.5;
+ const spatial=new Map();
+ const cellKey=(x,z)=>`${Math.floor(x/cellSize)},${Math.floor(z/cellSize)}`;
+ function hasTreeSpace(x,z,radius){
+  const gx=Math.floor(x/cellSize),gz=Math.floor(z/cellSize);
+  for(let ix=gx-1;ix<=gx+1;ix++)for(let iz=gz-1;iz<=gz+1;iz++){
+   const bucket=spatial.get(`${ix},${iz}`);if(!bucket)continue;
+   for(const other of bucket){
+    const minGap=radius+other.radius+1.0;
+    const dx=x-other.x,dz=z-other.z;
+    if(dx*dx+dz*dz<minGap*minGap)return false;
+   }
+  }
+  return true;
  }
- trunks.count=n;leaves.count=n;trunks.castShadow=false;leaves.castShadow=false;forestGroup.add(trunks,leaves);
+ function addTree(x,z,scale){
+  if(accepted.length>=treeLimit)return false;
+  const crownRadius=2.8*scale;
+  // 수관의 가장 바깥쪽까지 고려해 도로 가장자리와 최소 4m를 비웁니다.
+  if(distanceToPath(x,z,samples)<halfWidth+crownRadius+4.0)return false;
+  if(!hasTreeSpace(x,z,crownRadius))return false;
+  const n=accepted.length;
+  accepted.push({x,z,radius:crownRadius});
+  const bucketKey=cellKey(x,z);if(!spatial.has(bucketKey))spatial.set(bucketKey,[]);spatial.get(bucketKey).push({x,z,radius:crownRadius});
+  // 나무 키와 수관 폭을 조금씩 달리해 복사된 오브젝트처럼 보이지 않게 합니다.
+  const yaw=Math.random()*Math.PI*2;
+  dummy.position.set(x,1.75*scale,z);dummy.scale.set(scale,scale,scale);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();trunks.setMatrixAt(n,dummy.matrix);
+  dummy.position.set(x,6.0*scale,z);dummy.scale.set(scale,scale,scale);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();upperLeaves.setMatrixAt(n,dummy.matrix);
+  dummy.position.set(x,4.15*scale,z);dummy.scale.set(scale*1.12,scale,scale*1.12);dummy.rotation.set(0,yaw+.12,0);dummy.updateMatrix();lowerLeaves.setMatrixAt(n,dummy.matrix);
+  // 인스턴스별 녹색·갈색 편차로 숲의 단조로움을 줄입니다.
+  leafColor.setHSL(.285+Math.random()*.075,.38+Math.random()*.20,.16+Math.random()*.09);
+  lowerLeaves.setColorAt(n,leafColor);
+  leafColor.setHSL(.285+Math.random()*.07,.42+Math.random()*.18,.19+Math.random()*.08);
+  upperLeaves.setColorAt(n,leafColor);
+  trunkColor.setHSL(.075+Math.random()*.025,.24+Math.random()*.13,.20+Math.random()*.07);
+  trunks.setColorAt(n,trunkColor);
+  return true;
+ }
+ // 곡선 중심선을 일정한 실제 거리 간격으로 샘플링합니다. 포인트가 몰린 코너에서도 숲 밀도가 일정합니다.
+ const pathNodes=[];let travelled=0,nextSample=8.2;
+ for(let i=0;i<samples.length;i++){
+  const a=samples[i],b=samples[(i+1)%samples.length];
+  const dx=b.x-a.x,dz=b.z-a.z,segment=Math.hypot(dx,dz);
+  if(segment<.001)continue;
+  while(travelled+segment>=nextSample){
+   const t=(nextSample-travelled)/segment;
+   const x=a.x+dx*t,z=a.z+dz*t;
+   const tx=dx/segment,tz=dz/segment;
+   pathNodes.push({x,z,tx,tz,nx:tz,nz:-tx});
+   nextSample+=8.2;
+  }
+  travelled+=segment;
+ }
+ // 트랙의 양쪽에 여러 줄을 깔고, 바깥쪽으로 갈수록 위치를 약간 흩뜨립니다.
+ // 앞쪽 줄을 먼저 완성해 성능 프리셋에서도 도로 주변 숲이 끊기지 않게 합니다.
+ const maxRows=26;
+ for(let row=0;row<maxRows&&accepted.length<treeLimit;row++){
+  for(let i=0;i<pathNodes.length&&accepted.length<treeLimit;i++){
+   const p=pathNodes[i];
+   for(const side of [-1,1]){
+    if(accepted.length>=treeLimit)break;
+    const scale=.88+Math.random()*.46;
+    const crownRadius=2.8*scale;
+    const lateral=halfWidth+10.0+crownRadius+row*8.0+(Math.random()-.5)*2.6;
+    const tangentJitter=(Math.random()-.5)*4.8;
+    const x=p.x+p.nx*side*lateral+p.tx*tangentJitter;
+    const z=p.z+p.nz*side*lateral+p.tz*tangentJitter;
+    addTree(x,z,scale);
+   }
+  }
+ }
+ // 남은 수량은 도로와 충분히 떨어진 외곽 숲 구역에만 채워, 멀리 보이는 숲의 빈틈을 줄입니다.
+ // 이 단계도 중심선 거리와 나무끼리의 수관 간격 검사를 똑같이 통과해야 합니다.
+ let fillTries=0;
+ while(accepted.length<treeLimit&&fillTries<Math.min(12000,treeLimit*2.5)){
+  fillTries++;
+  const x=(Math.random()-.5)*1040,z=(Math.random()-.5)*1240;
+  const scale=.82+Math.random()*.48;
+  addTree(x,z,scale);
+ }
+ trunks.count=accepted.length;upperLeaves.count=accepted.length;lowerLeaves.count=accepted.length;
+ if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
+ if(upperLeaves.instanceColor)upperLeaves.instanceColor.needsUpdate=true;
+ if(lowerLeaves.instanceColor)lowerLeaves.instanceColor.needsUpdate=true;
+ trunks.castShadow=false;upperLeaves.castShadow=false;lowerLeaves.castShadow=false;
+ trunks.receiveShadow=false;upperLeaves.receiveShadow=false;lowerLeaves.receiveShadow=false;
+ forestGroup.add(trunks,lowerLeaves,upperLeaves);
+ // 먼 배경의 낮은 산 능선은 숲의 외곽선을 가리고 숲속에 있는 느낌을 보강합니다.
  const mountains=new THREE.Mesh(new THREE.CylinderGeometry(700,780,80,48,1,true),new THREE.MeshStandardMaterial({color:0x49624d,side:THREE.BackSide,roughness:1}));mountains.position.y=5;forestGroup.add(mountains);
+ forestGroup.userData.treeCount=accepted.length;
 }
 function createNameSprite(name){
  const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(4,20,19,.78)';roundRect(ctx,12,16,488,96,28);ctx.fill();ctx.strokeStyle='rgba(167,243,206,.65)';ctx.lineWidth=4;roundRect(ctx,12,16,488,96,28);ctx.stroke();ctx.fillStyle='#eafff4';ctx.font='bold 42px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name.slice(0,18),256,64);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(7.5,1.9,1);sprite.position.y=5.0;return sprite;
@@ -2595,13 +2688,13 @@ function animate(){requestAnimationFrame(animate);
   // 차체 전방은 모델과 서버 주행 축 모두 로컬 -Z입니다.
   // 전방 장착 시점은 실제 차체 앞끝보다 앞으로 카메라를 붙여,
   // 고속에서도 보간 지연 때문에 카메라가 차체 뒤로 밀리지 않게 합니다.
-  const mountedView=(cameraMode==='hood'||cameraMode==='cockpit'||cameraMode==='bumper');
+  const mountedView=(cameraMode==='hood'||cameraMode==='bumper');
   if(cameraFollowYaw===null)cameraFollowYaw=rawYaw;
   if(cameraMode==='chase'){
    const yawFollowRate=speed<1.5?1.8:5.8;
    cameraFollowYaw=lerpAngle(cameraFollowYaw,rawYaw,1-Math.exp(-yawFollowRate*dt));
   }else{
-   // 보닛·운전석·범퍼 카메라는 차체의 실제 방향에 직접 고정합니다.
+   // 보닛·범퍼 카메라는 차체의 실제 방향에 직접 고정합니다.
    cameraFollowYaw=rawYaw;
   }
   const yaw=mountedView?rawYaw:cameraFollowYaw;
@@ -2611,10 +2704,6 @@ function animate(){requestAnimationFrame(animate);
    // 보닛 위쪽: 차체 앞쪽 절반에 두고 전방 도로를 바라봅니다.
    localPos=new THREE.Vector3(0,1.58,-halfLength*.43);
    lookLocal=new THREE.Vector3(0,1.55,-85);
-  }else if(cameraMode==='cockpit'){
-   // 운전석: 차체 안쪽 중앙의 운전자 눈높이에 고정합니다.
-   localPos=new THREE.Vector3(0,1.30,-.22);
-   lookLocal=new THREE.Vector3(0,1.28,-100);
   }else if(cameraMode==='bumper'){
    // 범퍼: 전면 범퍼보다 0.60m 앞, 차체보다 낮은 높이에 장착합니다.
    // 카메라가 차체 내부/뒤쪽에 남지 않도록 위치를 직접 복사합니다.
