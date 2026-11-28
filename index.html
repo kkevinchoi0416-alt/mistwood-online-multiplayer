@@ -348,7 +348,7 @@
 @media(prefers-reduced-motion:reduce){.hud-settings-panel,.showroom,.camera-hud,.replay-panel{scroll-behavior:auto}}
 
 
-/* ===== V3.3 HUD LAYOUT: separated lanes + draggable defaults ===== */
+/* ===== V3.2 HUD LAYOUT: separated lanes + draggable defaults ===== */
 /* Default desktop lanes: left-side info, right-side radar. Inline user-drag positions may override these defaults. */
 #boostHud.boost-hud{top:166px;left:12px;right:auto;bottom:auto;width:min(220px,calc(100vw - 24px));min-width:178px;max-width:220px;z-index:18}
 #radarPanel.radar-panel{top:246px;right:12px;left:auto;bottom:auto;width:194px;max-width:194px;z-index:9}
@@ -519,11 +519,10 @@ let raceState = null;
 let raceResultsShown = false;
 let remotePlayers = new Map();
 let latestPlayers = [];
-// 서버는 30Hz 그대로 유지하고, 클라이언트는 충분한 과거 샘플을 확보한 뒤 렌더링합니다.
-// 120~135ms 버퍼는 약 4개의 서버 틱을 확보해 네트워크 도착 간격의 흔들림을 화면에서 숨깁니다.
-const LOCAL_RENDER_DELAY_MS = 125;
-const REMOTE_RENDER_DELAY_MS = 135;
-const SNAPSHOT_BUFFER_LIMIT = 18;
+// 서버 스냅샷은 기존 30Hz 그대로 받고, 화면에서는 약간 늦춘 샘플을 매 프레임 보간합니다.
+const LOCAL_RENDER_DELAY_MS = 45;
+const REMOTE_RENDER_DELAY_MS = 58;
+const SNAPSHOT_BUFFER_LIMIT = 9;
 let localSnapshotBuffer = [];
 let cameraFollowYaw = null;
 let cameraLookTarget = null;
@@ -679,7 +678,9 @@ function setCameraMode(mode){
  if(!CAMERA_MODES.some(item=>item.id===mode))return;cameraMode=mode;
  const item=CAMERA_MODES.find(item=>item.id===mode);
  el('cameraModeLabel').textContent=item.label;el('cameraCycleBtn').textContent=`CAM: ${item.label}`;
- if(camera){camera.fov=item.fov;camera.updateProjectionMatrix();}
+ if(camera){camera.fov=item.fov;camera.updateProjectionMatrix();camera.up.set(0,1,0);}
+ // 시점을 바꿀 때 이전 카메라의 지연된 방향값을 재사용하지 않습니다.
+ if(localRoot)cameraFollowYaw=localRoot.rotation.y;
  cameraLookTarget=null;
 }
 function cycleCamera(direction=1){const index=CAMERA_MODES.findIndex(item=>item.id===cameraMode);setCameraMode(CAMERA_MODES[(index+direction+CAMERA_MODES.length)%CAMERA_MODES.length].id);}
@@ -2475,39 +2476,27 @@ function pushVisualSnapshot(buffer,player,forceReset=false){
  const frame=makeVisualSnapshot(player);
  if(forceReset||!buffer.length){buffer.length=0;buffer.push(frame);return frame;}
  const last=buffer[buffer.length-1];
- // 메시지 순서가 바뀌거나 브라우저 탭 복귀로 시간이 역행한 샘플은 버립니다.
- if(frame.t<=last.t)return last;
+ if(frame.t<=last.t)frame.t=last.t+.01;
  buffer.push(frame);
  while(buffer.length>SNAPSHOT_BUFFER_LIMIT)buffer.shift();
  return frame;
 }
-function sampleVisualSnapshot(buffer,renderTime){
+function sampleVisualSnapshot(buffer,renderTime,maxExtrapolationMs=35){
  if(!buffer?.length)return null;
  if(buffer.length===1)return buffer[0];
  let upper=buffer.findIndex(frame=>frame.t>=renderTime);
  if(upper===0)return buffer[0];
  if(upper>0){
-  const a=buffer[upper-1],b=buffer[upper];
-  const spanMs=Math.max(1,b.t-a.t),spanSec=spanMs/1000;
-  const u=Math.max(0,Math.min(1,(renderTime-a.t)/spanMs));
-  const u2=u*u,u3=u2*u;
-  const h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
-  // 서버 물리 방향(차량 전방은 -Z)에 맞춘 속도 접선을 사용합니다.
-  const aVx=-Math.sin(a.yaw)*a.speed*spanSec,aVz=-Math.cos(a.yaw)*a.speed*spanSec;
-  const bVx=-Math.sin(b.yaw)*b.speed*spanSec,bVz=-Math.cos(b.yaw)*b.speed*spanSec;
-  let x=h00*a.x+h10*aVx+h01*b.x+h11*bVx;
-  let z=h00*a.z+h10*aVz+h01*b.z+h11*bVz;
-  // 급격한 충돌/텔레포트성 좌표 변화에서 곡선이 샘플 구간을 과하게 벗어나지 않게 제한합니다.
-  const travel=Math.max(Math.hypot(b.x-a.x,b.z-a.z),Math.abs(a.speed)*spanSec,Math.abs(b.speed)*spanSec);
-  const margin=Math.max(.08,travel*.16);
-  x=Math.max(Math.min(a.x,b.x)-margin,Math.min(Math.max(a.x,b.x)+margin,x));
-  z=Math.max(Math.min(a.z,b.z)-margin,Math.min(Math.max(a.z,b.z)+margin,z));
-  return {t:renderTime,x,z,yaw:lerpAngle(a.yaw,b.yaw,u),
-   speed:a.speed+(b.speed-a.speed)*u,controls:u<.5?a.controls:b.controls,surface:u<.5?a.surface:b.surface,
-   boostRemaining:a.boostRemaining+(b.boostRemaining-a.boostRemaining)*u};
+  const a=buffer[upper-1],b=buffer[upper],alpha=Math.max(0,Math.min(1,(renderTime-a.t)/Math.max(1,b.t-a.t)));
+  return {t:renderTime,x:a.x+(b.x-a.x)*alpha,z:a.z+(b.z-a.z)*alpha,yaw:lerpAngle(a.yaw,b.yaw,alpha),
+   speed:a.speed+(b.speed-a.speed)*alpha,controls:alpha<.5?a.controls:b.controls,surface:alpha<.5?a.surface:b.surface,
+   boostRemaining:a.boostRemaining+(b.boostRemaining-a.boostRemaining)*alpha};
  }
- // 렌더 시각보다 새 패킷이 늦게 도착한 경우, 위치를 예측해 튀게 만들지 않고 마지막 확정 샘플을 유지합니다.
- return buffer[buffer.length-1];
+ const last=buffer[buffer.length-1];
+ const extraSeconds=Math.min(maxExtrapolationMs,Math.max(0,renderTime-last.t))/1000;
+ // 최신 패킷이 잠깐 늦어져도 35ms까지만 속도·방향으로 짧게 예측해 멈칫함을 줄입니다.
+ const predictedSpeed=last.speed;
+ return {...last,t:renderTime,x:last.x-Math.sin(last.yaw)*predictedSpeed*extraSeconds,z:last.z-Math.cos(last.yaw)*predictedSpeed*extraSeconds};
 }
 function syncPlayerVisuals(players,snap=false){
  if(!scene||!players)return;
@@ -2599,33 +2588,69 @@ function animate(){requestAnimationFrame(animate);
   const mode=CAMERA_MODES.find(item=>item.id===cameraMode)||CAMERA_MODES[0];
   const speed=Math.abs(Number(localRoot.userData.visualSpeed)||0);
   const rawYaw=localRoot.rotation.y;
+  const modelDimensions=localRoot.userData.model?.userData?.visualDimensions||{};
+  const vehicleLength=Math.max(3.0,Number(modelDimensions.length)||5.0);
+  const halfLength=vehicleLength*.5;
+
+  // 차체 전방은 모델과 서버 주행 축 모두 로컬 -Z입니다.
+  // 전방 장착 시점은 실제 차체 앞끝보다 앞으로 카메라를 붙여,
+  // 고속에서도 보간 지연 때문에 카메라가 차체 뒤로 밀리지 않게 합니다.
+  const mountedView=(cameraMode==='hood'||cameraMode==='cockpit'||cameraMode==='bumper');
   if(cameraFollowYaw===null)cameraFollowYaw=rawYaw;
-  // 고속에서 작은 yaw 변화까지 카메라가 따라가면 좌우 흔들림이 커집니다.
-  // 후방 카메라는 더 낮은 추적 속도와 각도 데드밴드로 차체의 미세한 흔들림을 걸러냅니다.
-  const speedBlend=Math.max(0,Math.min(1,(speed-8)/28));
-  const yawFollowRate=cameraMode==='chase'?(3.0-1.15*speedBlend):(3.8-1.0*speedBlend);
-  const yawDelta=Math.atan2(Math.sin(rawYaw-cameraFollowYaw),Math.cos(rawYaw-cameraFollowYaw));
-  const yawDeadband=speed>20?.012:.006;
-  if(speed>=1.5&&Math.abs(yawDelta)>yawDeadband){
+  if(cameraMode==='chase'){
+   const yawFollowRate=speed<1.5?1.8:5.8;
    cameraFollowYaw=lerpAngle(cameraFollowYaw,rawYaw,1-Math.exp(-yawFollowRate*dt));
+  }else{
+   // 보닛·운전석·범퍼 카메라는 차체의 실제 방향에 직접 고정합니다.
+   cameraFollowYaw=rawYaw;
   }
-  const yaw=cameraFollowYaw,cos=Math.cos(yaw),sin=Math.sin(yaw);
+  const yaw=mountedView?rawYaw:cameraFollowYaw;
+  const cos=Math.cos(yaw),sin=Math.sin(yaw);
   let localPos,lookLocal;
-  if(cameraMode==='hood'){localPos=new THREE.Vector3(0,1.65,-1.38);lookLocal=new THREE.Vector3(0,1.48,-28);}
-  else if(cameraMode==='cockpit'){localPos=new THREE.Vector3(0,1.27,-.08);lookLocal=new THREE.Vector3(0,1.20,-30);}
-  else if(cameraMode==='bumper'){localPos=new THREE.Vector3(0,.92,-2.65);lookLocal=new THREE.Vector3(0,.95,-34);}
-  else{localPos=new THREE.Vector3(0,7.3,13);lookLocal=new THREE.Vector3(0,1.5,-12);}
-  const toWorld=local=>new THREE.Vector3(localRoot.position.x+local.x*cos+local.z*sin,localRoot.position.y+local.y,localRoot.position.z-local.x*sin+local.z*cos);
+  if(cameraMode==='hood'){
+   // 보닛 위쪽: 차체 앞쪽 절반에 두고 전방 도로를 바라봅니다.
+   localPos=new THREE.Vector3(0,1.58,-halfLength*.43);
+   lookLocal=new THREE.Vector3(0,1.55,-85);
+  }else if(cameraMode==='cockpit'){
+   // 운전석: 차체 안쪽 중앙의 운전자 눈높이에 고정합니다.
+   localPos=new THREE.Vector3(0,1.30,-.22);
+   lookLocal=new THREE.Vector3(0,1.28,-100);
+  }else if(cameraMode==='bumper'){
+   // 범퍼: 전면 범퍼보다 0.60m 앞, 차체보다 낮은 높이에 장착합니다.
+   // 카메라가 차체 내부/뒤쪽에 남지 않도록 위치를 직접 복사합니다.
+   localPos=new THREE.Vector3(0,.82,-(halfLength+.60));
+   lookLocal=new THREE.Vector3(0,.82,-130);
+  }else{
+   // 후방 추적: 차량 길이에 따라 차체 뒤쪽 여유 공간을 확보합니다.
+   localPos=new THREE.Vector3(0,7.3,halfLength+10.5);
+   lookLocal=new THREE.Vector3(0,1.5,-14);
+  }
+  const toWorld=local=>new THREE.Vector3(
+   localRoot.position.x+local.x*cos+local.z*sin,
+   localRoot.position.y+local.y,
+   localRoot.position.z-local.x*sin+local.z*cos
+  );
   const desired=toWorld(localPos),look=toWorld(lookLocal);
-  // 차량 위치는 이미 스냅샷 버퍼에서 부드럽게 보간되므로, 카메라는 과도하게 늦지 않게 안정적으로 추적합니다.
-  const positionRate=cameraMode==='chase'?6.2:7.0;
-  const poseAlpha=1-Math.exp(-positionRate*dt);
-  camera.position.lerp(desired,poseAlpha);
-  if(!cameraLookTarget)cameraLookTarget=look.clone();
-  else cameraLookTarget.lerp(look,poseAlpha);
-  camera.lookAt(cameraLookTarget);
-  // 가속할 때 시야각이 바뀌면 화면 전체가 앞뒤로 펌핑되는 것처럼 느껴질 수 있어 모드별 FOV를 고정합니다.
-  if(Math.abs(camera.fov-mode.fov)>.05){camera.fov+=(mode.fov-camera.fov)*(1-Math.exp(-5.0*dt));camera.updateProjectionMatrix();}
+  camera.up.set(0,1,0);
+  if(mountedView){
+   // 전방 장착 시점은 카메라 자체를 차체 포즈에 붙입니다.
+   // 차량 위치는 이미 30Hz 스냅샷 보간으로 부드럽게 움직이므로
+   // 별도의 카메라 지연을 주면 속도에 비례해 뒤로 밀리는 현상이 생깁니다.
+   camera.position.copy(desired);
+   if(!cameraLookTarget)cameraLookTarget=look.clone();
+   else cameraLookTarget.copy(look);
+   camera.lookAt(cameraLookTarget);
+  }else{
+   // 후방 추적 시점만 적당한 관성으로 따라오게 합니다.
+   const positionRate=8.0;
+   const poseAlpha=1-Math.exp(-positionRate*dt);
+   camera.position.lerp(desired,poseAlpha);
+   if(!cameraLookTarget)cameraLookTarget=look.clone();
+   else cameraLookTarget.lerp(look,1-Math.exp(-10*dt));
+   camera.lookAt(cameraLookTarget);
+  }
+  // 속도에 따른 FOV 변화는 적용하지 않습니다. 가속할 때 화면이 줌인/아웃되지 않습니다.
+  if(Math.abs(camera.fov-mode.fov)>.05){camera.fov+=(mode.fov-camera.fov)*(1-Math.exp(-5*dt));camera.updateProjectionMatrix();}
  }
  renderer.render(scene,camera);
 }
