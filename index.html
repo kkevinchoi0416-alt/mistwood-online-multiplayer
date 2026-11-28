@@ -2257,14 +2257,39 @@ try{
       return { group, wheels:localWheels };
     }
 
+function createForestFloorTexture(){
+ // 외부 이미지에 의존하지 않는 절차적 숲 바닥 텍스처입니다.
+ // 작은 잎, 흙, 이끼의 색 변화가 반복되어 단색 평면처럼 보이지 않게 합니다.
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ ctx.fillStyle='#496b43';ctx.fillRect(0,0,1024,1024);
+ for(let i=0;i<52000;i++){
+  const x=Math.random()*1024,y=Math.random()*1024;
+  const size=.5+Math.random()*3.2;
+  const palette=['rgba(22,52,31,.18)','rgba(105,119,64,.22)','rgba(151,139,83,.13)','rgba(26,77,43,.20)','rgba(179,166,105,.10)'];
+  ctx.fillStyle=palette[(Math.random()*palette.length)|0];
+  ctx.beginPath();ctx.ellipse(x,y,size,size*(.35+Math.random()*.6),Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
+ }
+ for(let i=0;i<8200;i++){
+  const x=Math.random()*1024,y=Math.random()*1024;
+  ctx.strokeStyle=Math.random()<.68?'rgba(25,75,39,.32)':'rgba(157,169,93,.23)';
+  ctx.lineWidth=.45+Math.random()*.65;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*3,y-1-Math.random()*5);ctx.stroke();
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(72,82);
+ if(renderer?.capabilities)tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ return tex;
+}
+
 function initScene(){
- const canvas=el('gameCanvas');scene=new THREE.Scene();scene.background=new THREE.Color(0x78918a);scene.fog=new THREE.Fog(0x78918a,300,760);
+ const canvas=el('gameCanvas');scene=new THREE.Scene();scene.background=new THREE.Color(0x708b75);scene.fog=new THREE.Fog(0x708b75,250,760);
  camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,1200);
  const quality=getQualityConfig();renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,quality.pixelRatio));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality.shadows&&innerWidth>700;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,quality.pixelRatio));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality.shadows&&innerWidth>700;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;
  scene.add(new THREE.HemisphereLight(0xdff7ec,0x26372c,2.0));
  sunLight=new THREE.DirectionalLight(0xffefcf,2.15);sunLight.position.set(-180,260,-160);sunLight.castShadow=quality.shadows&&innerWidth>700;sunLight.shadow.mapSize.set(2048,2048);sunLight.shadow.camera.left=-360;sunLight.shadow.camera.right=360;sunLight.shadow.camera.top=360;sunLight.shadow.camera.bottom=-360;scene.add(sunLight);scene.fog.far=quality.fogFar;
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1400),new THREE.MeshStandardMaterial({color:0x315b3d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+ const floorTexture=createForestFloorTexture();
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1800),new THREE.MeshStandardMaterial({color:0xe0e6cf,map:floorTexture,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
  buildForestTrack();
  clock=new THREE.Clock();window.addEventListener('resize',onResize);
  if(spectatorMode&&latestPlayers.length){syncPlayerVisuals(latestPlayers,true);spectatorCameraInitialized=false;setSpectatorCamera(spectatorCameraMode);spectatorCameraInitialized=true;}
@@ -2339,111 +2364,317 @@ function buildForestTrack(){
  trackGroup=new THREE.Group();forestGroup=new THREE.Group();scene.add(trackGroup);scene.add(forestGroup);
  const samples=sampleTrackForDrawing(map);makeSelectedTrack(map);
  const halfWidth=(Number(map.width)||22)*.5;
- // 나무는 단순 무작위로 흩뿌리는 대신 도로 양쪽의 숲 띠를 따라 여러 겹으로 배치합니다.
- // 도로 중심선부터 나무 수관 반경과 안전 여유를 빼고도 충분한 간격이 남는 위치만 허용합니다.
- const treeLimit=getQualityConfig().trees;
- const trunkGeo=new THREE.CylinderGeometry(.22,.34,3.7,7);
- const upperLeafGeo=new THREE.ConeGeometry(2.5,7.5,7);
- const lowerLeafGeo=new THREE.ConeGeometry(2.22,5.7,7);
- const trunkMat=new THREE.MeshStandardMaterial({color:0x594330,roughness:1});
- const leafMat=new THREE.MeshStandardMaterial({color:0x1b5539,roughness:1});
- const lowerLeafMat=new THREE.MeshStandardMaterial({color:0x245f3c,roughness:1});
- const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeLimit);
- const upperLeaves=new THREE.InstancedMesh(upperLeafGeo,leafMat,treeLimit);
- const lowerLeaves=new THREE.InstancedMesh(lowerLeafGeo,lowerLeafMat,treeLimit);
- const dummy=new THREE.Object3D();
- const leafColor=new THREE.Color(),trunkColor=new THREE.Color();
- const accepted=[];
- const cellSize=8.5;
- const spatial=new Map();
+ const quality=getQualityConfig();
+ const treeLimit=quality.trees;
+ const density=Math.max(.2,treeLimit/5200);
+ const shrubLimit=Math.round(4600*density);
+ const fernLimit=Math.round(2100*density);
+ const rockLimit=Math.round(850*density);
+ const logLimit=Math.round(430*density);
+ const grassLimit=Math.round(15000*density);
+ const mushroomLimit=Math.round(340*density);
+
+ // ---------- 공용 재질 및 InstancedMesh ----------
+ // 같은 종류의 자연 오브젝트는 InstancedMesh로 묶어 draw call을 제한합니다.
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x59412c,roughness:1});
+ const pineMatA=new THREE.MeshStandardMaterial({color:0x1d5738,roughness:1});
+ const pineMatB=new THREE.MeshStandardMaterial({color:0x2b6942,roughness:1});
+ const broadMat=new THREE.MeshStandardMaterial({color:0x356d43,roughness:1});
+ const broadMat2=new THREE.MeshStandardMaterial({color:0x477c49,roughness:1});
+ const pineTrunkGeo=new THREE.CylinderGeometry(.22,.36,4.2,7);
+ const pineLowerGeo=new THREE.ConeGeometry(2.65,6.1,8);
+ const pineUpperGeo=new THREE.ConeGeometry(2.22,7.4,8);
+ const broadTrunkGeo=new THREE.CylinderGeometry(.36,.62,5.9,8);
+ const broadCrownGeo=new THREE.SphereGeometry(2.65,9,7);
+ const pineTrunks=new THREE.InstancedMesh(pineTrunkGeo,trunkMat,treeLimit);
+ const pineLower=new THREE.InstancedMesh(pineLowerGeo,pineMatB,treeLimit);
+ const pineUpper=new THREE.InstancedMesh(pineUpperGeo,pineMatA,treeLimit);
+ const broadTrunks=new THREE.InstancedMesh(broadTrunkGeo,trunkMat,treeLimit);
+ const broadCrownA=new THREE.InstancedMesh(broadCrownGeo,broadMat,treeLimit*2);
+ const broadCrownB=new THREE.InstancedMesh(broadCrownGeo,broadMat2,treeLimit);
+
+ const bushGeo=new THREE.IcosahedronGeometry(1,1);
+ const bushMatA=new THREE.MeshStandardMaterial({color:0x285c36,roughness:1});
+ const bushMatB=new THREE.MeshStandardMaterial({color:0x47733c,roughness:1});
+ const bushes=new THREE.InstancedMesh(bushGeo,bushMatA,shrubLimit*2);
+ const bushHighlights=new THREE.InstancedMesh(bushGeo,bushMatB,shrubLimit);
+
+ const rockGeo=new THREE.DodecahedronGeometry(1,1);
+ const rockMat=new THREE.MeshStandardMaterial({color:0x777c70,roughness:1});
+ const rocks=new THREE.InstancedMesh(rockGeo,rockMat,rockLimit);
+ const logGeo=new THREE.CylinderGeometry(.24,.34,4.4,8);
+ const logMat=new THREE.MeshStandardMaterial({color:0x57432e,roughness:1});
+ const logs=new THREE.InstancedMesh(logGeo,logMat,logLimit);
+
+ function makeLeafBladeGeometry(width,height){
+  const g=new THREE.BufferGeometry();
+  const w=width,h=height;
+  const vertices=[0,0,0, -w*.5,h*.46,0, w*.5,h*.46,0,
+                  0,0,0, -w*.30,h*.74,.025, w*.30,h*.74,.025,
+                  0,0,0, -w*.10,h,0, w*.10,h,0];
+  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  g.setIndex([0,1,2,3,4,5,6,7,8]);g.computeVertexNormals();return g;
+ }
+ const fernGeo=makeLeafBladeGeometry(.42,1.15);
+ const fernMat=new THREE.MeshStandardMaterial({color:0x397748,roughness:1,side:THREE.DoubleSide});
+ const fernTipsMat=new THREE.MeshStandardMaterial({color:0x62945a,roughness:1,side:THREE.DoubleSide});
+ const fernBlades=new THREE.InstancedMesh(fernGeo,fernMat,fernLimit*7);
+ const fernTips=new THREE.InstancedMesh(fernGeo,fernTipsMat,fernLimit*3);
+ const grassGeo=makeLeafBladeGeometry(.12,.48);
+ const grassMat=new THREE.MeshStandardMaterial({color:0x68874b,roughness:1,side:THREE.DoubleSide});
+ const grassAltMat=new THREE.MeshStandardMaterial({color:0x9b9a55,roughness:1,side:THREE.DoubleSide});
+ const grass=new THREE.InstancedMesh(grassGeo,grassMat,grassLimit*4);
+ const grassAlt=new THREE.InstancedMesh(grassGeo,grassAltMat,grassLimit);
+
+ const mushroomStemGeo=new THREE.CylinderGeometry(.045,.07,.25,6);
+ const mushroomCapGeo=new THREE.SphereGeometry(.15,8,6);
+ const mushroomStemMat=new THREE.MeshStandardMaterial({color:0xe0d7b5,roughness:1});
+ const mushroomCapMat=new THREE.MeshStandardMaterial({color:0xb9573d,roughness:.9});
+ const mushroomStems=new THREE.InstancedMesh(mushroomStemGeo,mushroomStemMat,mushroomLimit);
+ const mushroomCaps=new THREE.InstancedMesh(mushroomCapGeo,mushroomCapMat,mushroomLimit);
+
+ const dummy=new THREE.Object3D();const color=new THREE.Color();
+ let pineCount=0,broadCount=0,broadAIndex=0,broadBIndex=0,bushCount=0,rockCount=0,logCount=0,fernCount=0,grassCount=0,grassIndex=0,grassAltIndex=0,mushroomCount=0;
+
+ // ---------- 오브젝트 간 간격 검사 ----------
+ // 도로 여유 검사는 수관/바위/통나무의 바깥 반경으로 수행하고,
+ // 오브젝트끼리의 충돌 검사는 실제 몸통/바위/관목의 충돌 반경으로 수행합니다.
+ const cellSize=6.0,spatial=new Map();
  const cellKey=(x,z)=>`${Math.floor(x/cellSize)},${Math.floor(z/cellSize)}`;
- function hasTreeSpace(x,z,radius){
+ function canReserve(x,z,roadRadius,collisionRadius,margin=1.25){
+  if(distanceToPath(x,z,samples)<halfWidth+roadRadius+margin)return false;
   const gx=Math.floor(x/cellSize),gz=Math.floor(z/cellSize);
-  for(let ix=gx-1;ix<=gx+1;ix++)for(let iz=gz-1;iz<=gz+1;iz++){
+  for(let ix=gx-2;ix<=gx+2;ix++)for(let iz=gz-2;iz<=gz+2;iz++){
    const bucket=spatial.get(`${ix},${iz}`);if(!bucket)continue;
    for(const other of bucket){
-    const minGap=radius+other.radius+1.0;
+    const minGap=collisionRadius+other.r+.65;
     const dx=x-other.x,dz=z-other.z;
     if(dx*dx+dz*dz<minGap*minGap)return false;
    }
   }
   return true;
  }
- function addTree(x,z,scale){
-  if(accepted.length>=treeLimit)return false;
-  const crownRadius=2.8*scale;
-  // 수관의 가장 바깥쪽까지 고려해 도로 가장자리와 최소 4m를 비웁니다.
-  if(distanceToPath(x,z,samples)<halfWidth+crownRadius+4.0)return false;
-  if(!hasTreeSpace(x,z,crownRadius))return false;
-  const n=accepted.length;
-  accepted.push({x,z,radius:crownRadius});
-  const bucketKey=cellKey(x,z);if(!spatial.has(bucketKey))spatial.set(bucketKey,[]);spatial.get(bucketKey).push({x,z,radius:crownRadius});
-  // 나무 키와 수관 폭을 조금씩 달리해 복사된 오브젝트처럼 보이지 않게 합니다.
-  const yaw=Math.random()*Math.PI*2;
-  dummy.position.set(x,1.75*scale,z);dummy.scale.set(scale,scale,scale);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();trunks.setMatrixAt(n,dummy.matrix);
-  dummy.position.set(x,6.0*scale,z);dummy.scale.set(scale,scale,scale);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();upperLeaves.setMatrixAt(n,dummy.matrix);
-  dummy.position.set(x,4.15*scale,z);dummy.scale.set(scale*1.12,scale,scale*1.12);dummy.rotation.set(0,yaw+.12,0);dummy.updateMatrix();lowerLeaves.setMatrixAt(n,dummy.matrix);
-  // 인스턴스별 녹색·갈색 편차로 숲의 단조로움을 줄입니다.
-  leafColor.setHSL(.285+Math.random()*.075,.38+Math.random()*.20,.16+Math.random()*.09);
-  lowerLeaves.setColorAt(n,leafColor);
-  leafColor.setHSL(.285+Math.random()*.07,.42+Math.random()*.18,.19+Math.random()*.08);
-  upperLeaves.setColorAt(n,leafColor);
-  trunkColor.setHSL(.075+Math.random()*.025,.24+Math.random()*.13,.20+Math.random()*.07);
-  trunks.setColorAt(n,trunkColor);
-  return true;
+ function reserve(x,z,r,kind){
+  const key=cellKey(x,z);if(!spatial.has(key))spatial.set(key,[]);
+  spatial.get(key).push({x,z,r,kind});
  }
- // 곡선 중심선을 일정한 실제 거리 간격으로 샘플링합니다. 포인트가 몰린 코너에서도 숲 밀도가 일정합니다.
- const pathNodes=[];let travelled=0,nextSample=8.2;
+
+ // ---------- 곡선 중심선을 일정한 실제 거리 간격으로 재샘플링 ----------
+ const pathNodes=[];let travelled=0,nextSample=5.8;
  for(let i=0;i<samples.length;i++){
   const a=samples[i],b=samples[(i+1)%samples.length];
-  const dx=b.x-a.x,dz=b.z-a.z,segment=Math.hypot(dx,dz);
-  if(segment<.001)continue;
+  const dx=b.x-a.x,dz=b.z-a.z,segment=Math.hypot(dx,dz);if(segment<.001)continue;
   while(travelled+segment>=nextSample){
-   const t=(nextSample-travelled)/segment;
-   const x=a.x+dx*t,z=a.z+dz*t;
-   const tx=dx/segment,tz=dz/segment;
-   pathNodes.push({x,z,tx,tz,nx:tz,nz:-tx});
-   nextSample+=8.2;
+   const t=(nextSample-travelled)/segment,x=a.x+dx*t,z=a.z+dz*t,tx=dx/segment,tz=dz/segment;
+   pathNodes.push({x,z,tx,tz,nx:tz,nz:-tx});nextSample+=5.8;
   }
   travelled+=segment;
  }
- // 트랙의 양쪽에 여러 줄을 깔고, 바깥쪽으로 갈수록 위치를 약간 흩뜨립니다.
- // 앞쪽 줄을 먼저 완성해 성능 프리셋에서도 도로 주변 숲이 끊기지 않게 합니다.
- const maxRows=26;
- for(let row=0;row<maxRows&&accepted.length<treeLimit;row++){
-  for(let i=0;i<pathNodes.length&&accepted.length<treeLimit;i++){
+
+ // ---------- 다층 수목: 침엽수 70%, 활엽수 30% ----------
+ function addTree(x,z,scale){
+  if(pineCount+broadCount>=treeLimit)return false;
+  const broad=Math.random()<.30;
+  const crownRadius=(broad?4.15:3.05)*scale;
+  if(!canReserve(x,z,crownRadius,.72*scale,4.0))return false;
+  reserve(x,z,.72*scale,'tree-trunk');
+  const yaw=Math.random()*Math.PI*2;
+  if(!broad){
+   const n=pineCount++;
+   dummy.position.set(x,2.05*scale,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();pineTrunks.setMatrixAt(n,dummy.matrix);
+   dummy.position.set(x,4.30*scale,z);dummy.rotation.set(0,yaw+.15,0);dummy.scale.set(scale*1.08,scale,scale*1.08);dummy.updateMatrix();pineLower.setMatrixAt(n,dummy.matrix);
+   dummy.position.set(x,6.75*scale,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();pineUpper.setMatrixAt(n,dummy.matrix);
+   color.setHSL(.28+Math.random()*.07,.40+Math.random()*.18,.15+Math.random()*.10);pineLower.setColorAt(n,color);
+   color.setHSL(.28+Math.random()*.07,.42+Math.random()*.18,.13+Math.random()*.09);pineUpper.setColorAt(n,color);
+  }else{
+   const n=broadCount++;
+   dummy.position.set(x,2.8*scale,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();broadTrunks.setMatrixAt(n,dummy.matrix);
+   const offsets=[[-1.35,.10,.18],[1.25,.0,-.15],[0,1.15,0]];
+   for(let k=0;k<3;k++){
+    const o=offsets[k],isMiddle=k===1,mesh=isMiddle?broadCrownB:broadCrownA;
+    const instanceIndex=isMiddle?broadBIndex++:broadAIndex++;
+    dummy.position.set(x+o[0]*scale,5.65*scale+o[1]*scale,z+o[2]*scale);
+    dummy.rotation.set((Math.random()-.5)*.18,yaw+(k*.8), (Math.random()-.5)*.18);
+    dummy.scale.set(scale*(.90+Math.random()*.20),scale*(.82+Math.random()*.23),scale*(.90+Math.random()*.20));dummy.updateMatrix();
+    mesh.setMatrixAt(instanceIndex,dummy.matrix);
+    color.setHSL(.25+Math.random()*.09,.34+Math.random()*.23,.19+Math.random()*.12);mesh.setColorAt(instanceIndex,color);
+   }
+  }
+  return true;
+ }
+
+ // 나무 줄은 도로 양쪽에 점점 높아지는 다층 구조로 배치합니다.
+ // 수관 끝까지 도로 폭+4m를 확보하므로 코너의 안쪽에서도 도로를 침범하지 않습니다.
+ for(let row=0;row<32&&pineCount+broadCount<treeLimit;row++){
+  for(let i=0;i<pathNodes.length&&pineCount+broadCount<treeLimit;i++){
    const p=pathNodes[i];
    for(const side of [-1,1]){
-    if(accepted.length>=treeLimit)break;
-    const scale=.88+Math.random()*.46;
-    const crownRadius=2.8*scale;
-    const lateral=halfWidth+10.0+crownRadius+row*8.0+(Math.random()-.5)*2.6;
-    const tangentJitter=(Math.random()-.5)*4.8;
+    if(pineCount+broadCount>=treeLimit)break;
+    const scale=.86+Math.random()*.48;
+    const crownRadius=4.15*scale;
+    const lateral=halfWidth+8.0+crownRadius+row*6.6+(Math.random()-.5)*2.2;
+    const tangentJitter=(Math.random()-.5)*3.5;
     const x=p.x+p.nx*side*lateral+p.tx*tangentJitter;
     const z=p.z+p.nz*side*lateral+p.tz*tangentJitter;
     addTree(x,z,scale);
    }
   }
  }
- // 남은 수량은 도로와 충분히 떨어진 외곽 숲 구역에만 채워, 멀리 보이는 숲의 빈틈을 줄입니다.
- // 이 단계도 중심선 거리와 나무끼리의 수관 간격 검사를 똑같이 통과해야 합니다.
- let fillTries=0;
- while(accepted.length<treeLimit&&fillTries<Math.min(12000,treeLimit*2.5)){
-  fillTries++;
-  const x=(Math.random()-.5)*1040,z=(Math.random()-.5)*1240;
-  const scale=.82+Math.random()*.48;
-  addTree(x,z,scale);
+ // 원경 빈 곳을 채우되 도로·기존 나무 몸통과 간격 검사를 동일하게 통과해야 합니다.
+ let treeTries=0;
+ while(pineCount+broadCount<treeLimit&&treeTries<treeLimit*12){
+  treeTries++;
+  const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
+  const side=Math.random()<.5?-1:1;
+  const lateral=halfWidth+18+Math.random()*210;
+  const jitter=(Math.random()-.5)*8;
+  addTree(node.x+node.nx*side*lateral+node.tx*jitter,node.z+node.nz*side*lateral+node.tz*jitter,.82+Math.random()*.58);
  }
- trunks.count=accepted.length;upperLeaves.count=accepted.length;lowerLeaves.count=accepted.length;
- if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
- if(upperLeaves.instanceColor)upperLeaves.instanceColor.needsUpdate=true;
- if(lowerLeaves.instanceColor)lowerLeaves.instanceColor.needsUpdate=true;
- trunks.castShadow=false;upperLeaves.castShadow=false;lowerLeaves.castShadow=false;
- trunks.receiveShadow=false;upperLeaves.receiveShadow=false;lowerLeaves.receiveShadow=false;
- forestGroup.add(trunks,lowerLeaves,upperLeaves);
- // 먼 배경의 낮은 산 능선은 숲의 외곽선을 가리고 숲속에 있는 느낌을 보강합니다.
- const mountains=new THREE.Mesh(new THREE.CylinderGeometry(700,780,80,48,1,true),new THREE.MeshStandardMaterial({color:0x49624d,side:THREE.BackSide,roughness:1}));mountains.position.y=5;forestGroup.add(mountains);
- forestGroup.userData.treeCount=accepted.length;
+
+ // ---------- 관목: 나무 아래와 숲 가장자리의 중간층 ----------
+ function addBush(x,z,scale){
+  if(bushCount>=shrubLimit)return false;
+  const canopy=1.72*scale,body=1.02*scale;
+  if(!canReserve(x,z,canopy,body,1.2))return false;
+  reserve(x,z,body,'shrub');const n=bushCount++;
+  dummy.position.set(x,.72*scale,z);dummy.rotation.set((Math.random()-.5)*.18,Math.random()*Math.PI*2,(Math.random()-.5)*.16);dummy.scale.set(1.25*scale,.78*scale,1.0*scale);dummy.updateMatrix();bushes.setMatrixAt(n*2,dummy.matrix);
+  dummy.position.set(x+(Math.random()-.5)*.7,.78*scale,z+(Math.random()-.5)*.7);dummy.rotation.set(0,Math.random()*Math.PI*2,0);dummy.scale.set(.72*scale,.66*scale,.78*scale);dummy.updateMatrix();bushes.setMatrixAt(n*2+1,dummy.matrix);
+  dummy.position.set(x+(Math.random()-.5)*.45,1.03*scale,z+(Math.random()-.5)*.45);dummy.rotation.set(0,Math.random()*Math.PI*2,0);dummy.scale.set(.48*scale,.52*scale,.48*scale);dummy.updateMatrix();bushHighlights.setMatrixAt(n,dummy.matrix);
+  color.setHSL(.25+Math.random()*.09,.35+Math.random()*.28,.16+Math.random()*.13);bushes.setColorAt(n*2,color);
+  color.offsetHSL(.015,.02,.06);bushes.setColorAt(n*2+1,color);bushHighlights.setColorAt(n,color);
+  return true;
+ }
+ let bushTries=0;
+ // 숲 안쪽의 그늘진 구역에 관목 군락을 먼저 배치합니다.
+ while(bushCount<shrubLimit&&bushTries<shrubLimit*28){
+  bushTries++;
+  const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
+  const side=Math.random()<.5?-1:1;
+  const lateral=halfWidth+3.0+Math.random()*80;
+  const jitter=(Math.random()-.5)*5.5,scale=.72+Math.random()*.75;
+  addBush(node.x+node.nx*side*lateral+node.tx*jitter,node.z+node.nz*side*lateral+node.tz*jitter,scale);
+ }
+
+ // ---------- 양치식물: 도로 가장자리부터 관목 앞쪽에 낮게 분포 ----------
+ function addFern(x,z,scale){
+  if(fernCount>=fernLimit)return false;
+  const r=.58*scale;if(!canReserve(x,z,r,.42*scale,.85))return false;
+  reserve(x,z,.42*scale,'fern');
+  const n=fernCount++;
+  for(let k=0;k<7;k++){
+   const angle=k*Math.PI*2/7+Math.random()*.18;
+   dummy.position.set(x,.035,z);dummy.rotation.set(.20+Math.random()*.22,angle,(Math.random()-.5)*.16);
+   dummy.scale.set(scale*(.78+Math.random()*.28),scale*(.70+Math.random()*.62),scale);dummy.updateMatrix();fernBlades.setMatrixAt(n*7+k,dummy.matrix);
+  }
+  for(let k=0;k<3;k++){
+   const angle=k*Math.PI*2/3+.35;
+   dummy.position.set(x,.04,z);dummy.rotation.set(.12,angle,0);dummy.scale.set(scale*.58,scale*(.84+Math.random()*.20),scale);dummy.updateMatrix();fernTips.setMatrixAt(n*3+k,dummy.matrix);
+  }
+  return true;
+ }
+ let fernTries=0;
+ while(fernCount<fernLimit&&fernTries<fernLimit*40){
+  fernTries++;
+  const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
+  const side=Math.random()<.5?-1:1;
+  const lateral=halfWidth+1.8+Math.random()*17;
+  const jitter=(Math.random()-.5)*4.0;
+  addFern(node.x+node.nx*side*lateral+node.tx*jitter,node.z+node.nz*side*lateral+node.tz*jitter,.65+Math.random()*.75);
+ }
+
+ // ---------- 바위: 숲 바깥쪽에 군집으로 배치 ----------
+ function addRock(x,z,scale){
+  if(rockCount>=rockLimit)return false;
+  const r=1.78*scale;
+  if(!canReserve(x,z,r,r*.78,2.0))return false;
+  reserve(x,z,r*.78,'rock');const n=rockCount++;
+  dummy.position.set(x,.46*scale,z);dummy.rotation.set(Math.random()*.3,Math.random()*Math.PI*2,Math.random()*.3);
+  dummy.scale.set(scale*(.85+Math.random()*.45),scale*(.48+Math.random()*.48),scale*(.78+Math.random()*.5));dummy.updateMatrix();rocks.setMatrixAt(n,dummy.matrix);
+  color.setHSL(.22+Math.random()*.06,.04+Math.random()*.07,.34+Math.random()*.22);rocks.setColorAt(n,color);
+  return true;
+ }
+ let rockTries=0;
+ while(rockCount<rockLimit&&rockTries<rockLimit*35){
+  rockTries++;const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
+  const side=Math.random()<.5?-1:1,lateral=halfWidth+7+Math.random()*115,jitter=(Math.random()-.5)*7;
+  addRock(node.x+node.nx*side*lateral+node.tx*jitter,node.z+node.nz*side*lateral+node.tz*jitter,.55+Math.random()*1.0);
+ }
+
+ // ---------- 쓰러진 통나무: 지면에 누워 있는 숲 디테일 ----------
+ function addLog(x,z,node,scale){
+  if(logCount>=logLimit)return false;
+  const r=2.55*scale;
+  if(!canReserve(x,z,r,r*.80,2.2))return false;
+  reserve(x,z,r*.80,'fallen-log');const n=logCount++;
+  const direction=new THREE.Vector3(node.tx,0,node.tz).normalize();
+  dummy.position.set(x,.28*scale,z);dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+  dummy.rotateY((Math.random()-.5)*.45);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();logs.setMatrixAt(n,dummy.matrix);
+  color.setHSL(.075+Math.random()*.025,.25+Math.random()*.18,.18+Math.random()*.10);logs.setColorAt(n,color);
+  return true;
+ }
+ let logTries=0;
+ while(logCount<logLimit&&logTries<logLimit*45){
+  logTries++;const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
+  const side=Math.random()<.5?-1:1,lateral=halfWidth+16+Math.random()*90,jitter=(Math.random()-.5)*8;
+  addLog(node.x+node.nx*side*lateral+node.tx*jitter,node.z+node.nz*side*lateral+node.tz*jitter,node,.7+Math.random()*.55);
+ }
+
+ // ---------- 풀: 도로 바깥의 지면에만 놓는 낮은 지표 식생 ----------
+ // 풀은 자연스러운 겹침이 가능한 지표 식생이라 서로의 충돌 반경을 예약하지 않습니다.
+ function addGrass(x,z,scale,alt=false){
+  if(grassCount>=grassLimit)return false;
+  if(distanceToPath(x,z,samples)<halfWidth+.95)return false;
+  const n=grassCount++;
+  for(let k=0;k<4;k++){
+   const a=k*Math.PI*.5+Math.random()*.4;
+   dummy.position.set(x,.015,z);dummy.rotation.set(.06,a,(Math.random()-.5)*.10);
+   dummy.scale.set(scale*(.72+Math.random()*.45),scale*(.7+Math.random()*.55),scale);dummy.updateMatrix();
+   if(alt&&k===0)grassAlt.setMatrixAt(grassAltIndex++,dummy.matrix);
+   else grass.setMatrixAt(grassIndex++,dummy.matrix);
+  }
+  return true;
+ }
+ let grassTries=0;
+ while(grassCount<grassLimit&&grassTries<grassLimit*5){
+  grassTries++;const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
+  const side=Math.random()<.5?-1:1,lateral=halfWidth+1.2+Math.random()*72,jitter=(Math.random()-.5)*6;
+  addGrass(node.x+node.nx*side*lateral+node.tx*jitter,node.z+node.nz*side*lateral+node.tz*jitter,.55+Math.random()*.75,Math.random()<.13);
+ }
+
+ // ---------- 버섯: 양치식물과 관목 주변의 작은 색 포인트 ----------
+ let mushroomTries=0;
+ while(mushroomCount<mushroomLimit&&mushroomTries<mushroomLimit*20){
+  mushroomTries++;const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
+  const side=Math.random()<.5?-1:1,lateral=halfWidth+4+Math.random()*45,jitter=(Math.random()-.5)*4;
+  const x=node.x+node.nx*side*lateral+node.tx*jitter,z=node.z+node.nz*side*lateral+node.tz*jitter;
+  if(distanceToPath(x,z,samples)<halfWidth+1.7)continue;
+  const n=mushroomCount++,s=.65+Math.random()*.8;
+  dummy.position.set(x,.12*s,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);dummy.scale.setScalar(s);dummy.updateMatrix();mushroomStems.setMatrixAt(n,dummy.matrix);
+  dummy.position.set(x,.28*s,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);dummy.scale.set(s,s*.62,s);dummy.updateMatrix();mushroomCaps.setMatrixAt(n,dummy.matrix);
+ }
+
+ // ---------- Instance 수량 및 그림자 설정 ----------
+ pineTrunks.count=pineCount;pineLower.count=pineCount;pineUpper.count=pineCount;
+ broadTrunks.count=broadCount;broadCrownA.count=broadAIndex;broadCrownB.count=broadBIndex;
+ bushes.count=bushCount*2;bushHighlights.count=bushCount;
+ rocks.count=rockCount;logs.count=logCount;
+ fernBlades.count=fernCount*7;fernTips.count=fernCount*3;
+ grass.count=grassIndex;grassAlt.count=grassAltIndex;
+ mushroomStems.count=mushroomCount;mushroomCaps.count=mushroomCount;
+ const instances=[pineTrunks,pineLower,pineUpper,broadTrunks,broadCrownA,broadCrownB,bushes,bushHighlights,rocks,logs,fernBlades,fernTips,grass,grassAlt,mushroomStems,mushroomCaps];
+ for(const mesh of instances){
+  if(mesh.instanceMatrix)mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.castShadow=false;mesh.receiveShadow=true;
+  mesh.frustumCulled=true;
+  if(typeof mesh.computeBoundingSphere==='function')mesh.computeBoundingSphere();
+  forestGroup.add(mesh);
+ }
+ // 먼 배경의 능선과 안개가 수목의 층을 이어 주어 숲이 끝없이 이어지는 느낌을 줍니다.
+ const mountains=new THREE.Mesh(new THREE.CylinderGeometry(700,780,95,64,1,true),new THREE.MeshStandardMaterial({color:0x3f6246,side:THREE.BackSide,roughness:1}));
+ mountains.position.y=13;mountains.receiveShadow=true;forestGroup.add(mountains);
+ forestGroup.userData.treeCount=pineCount+broadCount;
+ forestGroup.userData.forestStats={pineCount,broadCount,bushCount,rockCount,logCount,fernCount,grassCount,mushroomCount};
 }
 function createNameSprite(name){
  const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(4,20,19,.78)';roundRect(ctx,12,16,488,96,28);ctx.fill();ctx.strokeStyle='rgba(167,243,206,.65)';ctx.lineWidth=4;roundRect(ctx,12,16,488,96,28);ctx.stroke();ctx.fillStyle='#eafff4';ctx.font='bold 42px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name.slice(0,18),256,64);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(7.5,1.9,1);sprite.position.y=5.0;return sprite;
