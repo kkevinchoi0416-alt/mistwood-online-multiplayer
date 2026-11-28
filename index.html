@@ -347,6 +347,38 @@
 @media(max-width:480px){.hud-settings-panel{padding:12px}.settings-head h2{font-size:18px}.showroom-stats{grid-template-columns:repeat(2,1fr)}.showroom-copy h3{font-size:17px}.radar-panel{width:126px;bottom:140px}.replay-panel output{font-size:9px}.replay-panel select{max-width:58px}}
 @media(prefers-reduced-motion:reduce){.hud-settings-panel,.showroom,.camera-hud,.replay-panel{scroll-behavior:auto}}
 
+
+/* ===== V3.1 HUD COLLISION FIX ===== */
+/* Boost stays in the left information lane; it no longer shares the radar's right lane. */
+#boostHud.boost-hud{top:166px!important;left:12px!important;right:auto!important;bottom:auto!important;width:min(220px,calc(100vw - 24px))!important;min-width:178px!important;max-width:220px!important;z-index:18!important}
+#radarPanel.radar-panel{top:246px!important;right:12px!important;left:auto!important;bottom:auto!important;width:194px!important;z-index:9!important}
+/* The lower camera strip duplicated the CAM button and sat on top of the mobile dash. */
+@media(max-width:850px){
+ /* On a narrow display, the right slot shows either the live radar or the track map, never both. */
+ #boostHud.boost-hud{top:174px!important;left:8px!important;right:auto!important;bottom:auto!important;width:min(220px,calc(100vw - 164px))!important;min-width:0!important;max-width:calc(100vw - 164px)!important;padding:3px 6px!important}
+ #boostHud .boost-hud-head>span{font-size:7px!important}
+ #boostHud .boost-hud-head strong{font-size:10px!important}
+ #boostHud .boost-reload-track{height:3px;margin:3px 0 2px}
+ #boostHud>span:last-child{font-size:6px;line-height:1.05}
+ #radarPanel.radar-panel{top:7px!important;bottom:auto!important;right:7px!important;left:auto!important;width:144px!important;max-width:144px!important}
+ #cameraHud.camera-hud{display:none!important}
+ .racing-dash{bottom:8px!important}
+ body.mobile-controls-active .racing-dash{left:7px!important;bottom:124px!important;transform:none!important;width:calc(100vw - 164px)!important;min-width:0!important;grid-template-columns:48px minmax(0,1fr) 52px!important;gap:3px!important;padding:6px!important}
+ body.mobile-controls-active #boostHud.boost-hud,body.mobile-controls-active #lapTimesPanel.lap-times-panel,body.mobile-controls-active #controlGuide.control-guide{display:none!important}
+}
+@media(max-width:480px){
+ #boostHud.boost-hud{top:174px!important;left:7px!important;width:calc(100vw - 164px)!important;max-width:calc(100vw - 164px)!important;padding:3px 6px!important}
+ #radarPanel.radar-panel{right:7px!important;top:7px!important;width:126px!important;max-width:126px!important;padding:6px!important}
+}
+@media(max-height:520px) and (max-width:850px){
+ #boostHud.boost-hud{top:174px!important}
+ #draftHud.draft-hud{display:none!important}
+ .racing-dash{bottom:8px!important}
+ body.mobile-controls-active .racing-dash{left:7px!important;bottom:124px!important;transform:none!important;width:calc(100vw - 164px)!important;min-width:0!important;grid-template-columns:48px minmax(0,1fr) 52px!important;gap:3px!important;padding:6px!important}
+ body.mobile-controls-active #boostHud.boost-hud,body.mobile-controls-active #lapTimesPanel.lap-times-panel,body.mobile-controls-active #controlGuide.control-guide{display:none!important}
+}
+/* Keep lap history readable and bounded so it cannot grow over the boost panel. */
+@media(max-width:850px){#lapTimesPanel.lap-times-panel{max-height:38px;overflow:auto;overscroll-behavior:contain}}
 </style>
 </head>
 <body>
@@ -426,7 +458,7 @@
 <div id="cameraHud" class="camera-hud"><span>CAMERA</span><button id="cameraPrevBtn" aria-label="이전 카메라">◀</button><b id="cameraModeLabel" style="font-size:10px;color:#fff;min-width:56px;text-align:center">후방 추적</b><button id="cameraNextBtn" aria-label="다음 카메라">▶</button></div>
 <div id="radarPanel" class="radar-panel"><div class="radar-head" data-drag-handle><span>PROXIMITY RADAR</span><small id="radarStatus">주변 차량 0</small></div><canvas id="proximityRadar" width="220" height="220" aria-label="주변 차량 위치 레이더"></canvas><div class="radar-caption">앞쪽 ↑ · 빨간 점은 근접 차량</div></div>
 <div id="replayPanel" class="replay-panel"><strong>RACE REPLAY · LOCAL</strong><button id="replayPlayBtn">Ⅱ 정지</button><input id="replaySeek" type="range" min="0" max="1000" value="0" aria-label="리플레이 위치"><output id="replayTimeLabel">00:00.0</output><select id="replaySpeed" aria-label="재생 속도"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="replayExitBtn">결과로</button></div>
-<div id="gameSettingsOverlay" class="hud-settings-overlay"><section class="hud-settings-panel"><div class="settings-head"><div><div class="eyebrow">MISTWOOD · IN-GAME CONFIGURATION</div><h2>게임 설정</h2></div><button id="settingsCloseBtn" class="mini-btn">닫기 ✕</button></div><div class="settings-grid"><section class="settings-section"><h3>GRAPHICS QUALITY</h3><div id="graphicsQualityButtons" class="settings-buttons"><button data-quality="performance">성능</button><button data-quality="balanced">균형</button><button data-quality="quality">고품질</button><button data-quality="ultra">최고</button></div><div class="settings-row"><span>현재 품질</span><b id="graphicsQualityLabel">균형</b></div><div class="settings-row"><small>그림자·숲 밀도·렌더 해상도를 조절합니다. 변경 즉시 적용됩니다.</small></div></section><section class="settings-section"><h3>SOUND</h3><label class="settings-row"><span>엔진 및 효과음</span><input id="soundEnabledToggle" type="checkbox" checked></label><label class="settings-row"><span>음량</span><input id="soundVolumeSlider" type="range" min="0" max="100" value="55"></label><div class="settings-row"><small>외부 오디오 파일 없이 브라우저 오디오로 생성합니다.</small></div></section><section class="settings-section"><h3>HUD VISIBILITY</h3><div id="hudVisibilityOptions"><label class="settings-row"><span>레이스 상태</span><input type="checkbox" data-hud-toggle="raceHud" checked></label><label class="settings-row"><span>조작 안내</span><input type="checkbox" data-hud-toggle="controlGuide" checked></label><label class="settings-row"><span>랩 기록</span><input type="checkbox" data-hud-toggle="lapTimesPanel" checked></label><label class="settings-row"><span>부스트</span><input type="checkbox" data-hud-toggle="boostHud" checked></label><label class="settings-row"><span>슬립스트림</span><input type="checkbox" data-hud-toggle="draftHud" checked></label><label class="settings-row"><span>계기판</span><input type="checkbox" data-hud-toggle="racingDash" checked></label><label class="settings-row"><span>트랙 미니맵</span><input type="checkbox" data-hud-toggle="trackMapPanel" checked></label><label class="settings-row"><span>주변 레이더</span><input type="checkbox" data-hud-toggle="radarPanel" checked></label><label class="settings-row"><span>온라인 드라이버</span><input type="checkbox" data-hud-toggle="rightHud" checked></label></div></section><section class="settings-section"><h3>HUD LAYOUT</h3><div class="settings-row"><span>HUD 크기</span><input id="hudScaleSlider" type="range" min="80" max="115" value="100"></div><div class="settings-buttons"><button id="hudResetBtn">배치 초기화</button><button id="hudCompactBtn">간결한 HUD</button><button id="hudFullBtn">전체 HUD</button></div><div class="settings-row"><small>일부 패널은 제목 부분을 드래그해 위치를 옮길 수 있습니다.</small></div></section></div></section></div>
+<div id="gameSettingsOverlay" class="hud-settings-overlay"><section class="hud-settings-panel"><div class="settings-head"><div><div class="eyebrow">MISTWOOD · IN-GAME CONFIGURATION</div><h2>게임 설정</h2></div><button id="settingsCloseBtn" class="mini-btn">닫기 ✕</button></div><div class="settings-grid"><section class="settings-section"><h3>GRAPHICS QUALITY</h3><div id="graphicsQualityButtons" class="settings-buttons"><button data-quality="performance">성능</button><button data-quality="balanced">균형</button><button data-quality="quality">고품질</button><button data-quality="ultra">최고</button></div><div class="settings-row"><span>현재 품질</span><b id="graphicsQualityLabel">균형</b></div><div class="settings-row"><small>그림자·숲 밀도·렌더 해상도를 조절합니다. 변경 즉시 적용됩니다.</small></div></section><section class="settings-section"><h3>SOUND</h3><label class="settings-row"><span>엔진 및 효과음</span><input id="soundEnabledToggle" type="checkbox" checked></label><label class="settings-row"><span>음량</span><input id="soundVolumeSlider" type="range" min="0" max="100" value="55"></label><div class="settings-row"><small>내연기관 엔진음 · 전기모터/인버터음 · 하이브리드 EV/ENGINE 전환 · 타이어 마찰음 · 부스트 · 출발 카운트다운/GO · 충돌 효과음</small></div></section><section class="settings-section"><h3>HUD VISIBILITY</h3><div id="hudVisibilityOptions"><label class="settings-row"><span>레이스 상태</span><input type="checkbox" data-hud-toggle="raceHud" checked></label><label class="settings-row"><span>조작 안내</span><input type="checkbox" data-hud-toggle="controlGuide" checked></label><label class="settings-row"><span>랩 기록</span><input type="checkbox" data-hud-toggle="lapTimesPanel" checked></label><label class="settings-row"><span>부스트</span><input type="checkbox" data-hud-toggle="boostHud" checked></label><label class="settings-row"><span>슬립스트림</span><input type="checkbox" data-hud-toggle="draftHud" checked></label><label class="settings-row"><span>계기판</span><input type="checkbox" data-hud-toggle="racingDash" checked></label><label class="settings-row"><span>트랙 미니맵</span><input type="checkbox" data-hud-toggle="trackMapPanel" checked></label><label class="settings-row"><span>주변 레이더</span><input type="checkbox" data-hud-toggle="radarPanel" checked></label><label class="settings-row"><span>온라인 드라이버</span><input type="checkbox" data-hud-toggle="rightHud" checked></label></div></section><section class="settings-section"><h3>HUD LAYOUT</h3><div class="settings-row"><span>HUD 크기</span><input id="hudScaleSlider" type="range" min="80" max="115" value="100"></div><div class="settings-buttons"><button id="hudResetBtn">배치 초기화</button><button id="hudCompactBtn">간결한 HUD</button><button id="hudFullBtn">전체 HUD</button></div><div class="settings-row"><small>일부 패널은 제목 부분을 드래그해 위치를 옮길 수 있습니다.</small></div></section></div></section></div>
 <div id="mobileControls" class="mobile-controls"><div class="dpad"><button class="touch-btn d-up" data-control="forward">▲</button><button class="touch-btn d-left" data-control="left">◀</button><button class="touch-btn d-down" data-control="reverse">▼</button><button class="touch-btn d-right" data-control="right">▶</button></div><div class="touch-actions"><button id="mobileBrake" class="touch-btn" data-control="brake">BRAKE</button><button id="mobileBoost" class="touch-btn boost">BOOST · F</button></div></div>
 <div id="raceResultOverlay" class="overlay result-overlay"><main class="panel result-panel"><div class="result-heading"><div><div class="eyebrow">MISTWOOD ONLINE · OFFICIAL CLASSIFICATION</div><h1>레이스 결과</h1><div id="raceResultSummary" class="sub">최종 순위와 주행 피드백</div></div><div class="result-checkered" aria-hidden="true">🏁</div></div><div id="raceResultStats" class="result-stat-grid"></div><div id="raceResultPodium" class="result-podium"></div><div class="result-table-heading"><strong>전체 드라이버 순위</strong><span>기록 · 페널티 · 랩타임</span></div><div id="raceResultList" class="result-list"></div><div class="row result-actions"><button id="raceReplayBtn" class="btn secondary">리플레이 보기</button><button id="raceAgainBtn" class="btn">다시 준비하기</button><button id="resultLobbyBtn" class="btn secondary">대기실로</button></div><div id="raceResultHint" class="fineprint"></div></main></div>
 <div id="toast"></div>
@@ -500,7 +532,7 @@ let graphicsQuality = 'balanced';
 let sunLight = null;
 let showroomRenderer=null, showroomScene=null, showroomCamera=null, showroomRoot=null, showroomModel=null, showroomStage=null;
 let showroomPointer=null, showroomYaw=-0.35, showroomZoom=1;
-let audioContext=null, engineOscA=null, engineOscB=null, engineFilter=null, engineGain=null, squealOsc=null, squealGain=null;
+let audioContext=null, engineOscA=null, engineOscB=null, engineFilter=null, engineGain=null, engineNoiseSource=null, engineNoiseFilter=null, engineNoiseGain=null, evOscA=null, evOscB=null, evWhineOsc=null, evFilter=null, evWhineFilter=null, evGain=null, evWhineGain=null, squealNoiseSource=null, squealFilter=null, squealGain=null, audioNoiseBuffer=null;
 let soundEnabled=true, soundVolume=0.55, audioUnlocked=false;
 let replayBuffer=[], replayLastSampleAt=0, replayRaceKey=null, replayMode=false, replayPlaying=false, replayTime=0, replayLastTick=0, replaySpeed=1;
 const MAX_REPLAY_FRAMES=1800, REPLAY_SAMPLE_MS=100;
@@ -623,6 +655,9 @@ function chooseMap(mapId, fromServer=false){
 
 function safeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(error){console.warn('설정 저장을 건너뜁니다.',error);}}
 function safeLoad(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback;}catch{return fallback;}}
+// HUD 좌표 저장 형식이 바뀐 버전에서는 이전의 겹친 패널 위치를 한 번 초기화합니다.
+const HUD_LAYOUT_VERSION=3;
+if(Number(safeLoad('mistwood-hud-layout-version',0))<HUD_LAYOUT_VERSION){safeStore('mistwood-hud-layouts',{});safeStore('mistwood-hud-layout-version',HUD_LAYOUT_VERSION);}
 function setCameraMode(mode){
  if(!CAMERA_MODES.some(item=>item.id===mode))return;cameraMode=mode;
  const item=CAMERA_MODES.find(item=>item.id===mode);
@@ -651,16 +686,30 @@ function applyHudScale(value){hudScale=Math.max(.8,Math.min(1.15,Number(value)||
  safeStore('mistwood-hud-scale',hudScale);
 }
 const HUD_DRAG_IDS=['trackMapPanel','lapTimesPanel','boostHud','draftHud','controlGuide','rightHud','radarPanel'];
+function hudRectsOverlap(a,b,gap=7){return a.left<b.right+gap&&a.right+gap>b.left&&a.top<b.bottom+gap&&a.bottom+gap>b.top;}
+function hasHudCollision(node){
+ const rect=node.getBoundingClientRect();
+ for(const id of HUD_DRAG_IDS){const other=el(id);if(!other||other===node||!other.classList.contains('show')||other.classList.contains('hud-user-hidden'))continue;const r=other.getBoundingClientRect();if(r.width>0&&r.height>0&&hudRectsOverlap(rect,r))return true;}
+ return false;
+}
 function attachHudDragging(){
  for(const id of HUD_DRAG_IDS){const node=el(id);if(!node||node.dataset.dragReady)continue;node.dataset.dragReady='1';node.classList.add('hud-draggable');
   const handle=node.querySelector('[data-drag-handle]');if(!handle)continue;handle.classList.add('hud-drag-handle');
   handle.addEventListener('pointerdown',event=>{
    if(event.button!==0||event.target.closest('button,input,select'))return;
-   const rect=node.getBoundingClientRect();const startX=event.clientX,startY=event.clientY;let moved=false;
+   const rect=node.getBoundingClientRect(),startX=event.clientX,startY=event.clientY;let moved=false;
    node.style.left=`${rect.left}px`;node.style.top=`${rect.top}px`;node.style.right='auto';node.style.bottom='auto';node.style.transform='none';
    try{handle.setPointerCapture(event.pointerId);}catch{}
    const move=e=>{const dx=e.clientX-startX,dy=e.clientY-startY;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;const width=node.offsetWidth,height=node.offsetHeight;const x=Math.max(0,Math.min(innerWidth-width,rect.left+dx));const y=Math.max(0,Math.min(innerHeight-height,rect.top+dy));node.style.left=`${x}px`;node.style.top=`${y}px`;};
-   const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);if(moved){const layouts=safeLoad('mistwood-hud-layouts',{});layouts[id]={left:node.style.left,top:node.style.top};safeStore('mistwood-hud-layouts',layouts);}};
+   const end=()=>{
+    handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);
+    if(!moved)return;
+    if(hasHudCollision(node)){
+     node.style.left=`${rect.left}px`;node.style.top=`${rect.top}px`;
+     showToast('다른 HUD와 겹쳐서 이전 위치로 되돌렸습니다.');return;
+    }
+    const layouts=safeLoad('mistwood-hud-layouts',{});layouts[id]={left:node.style.left,top:node.style.top};safeStore('mistwood-hud-layouts',layouts);
+   };
    handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
   });
  }
@@ -670,39 +719,107 @@ function resetHudLayout(){for(const id of HUD_DRAG_IDS){const node=el(id);if(!no
 function applyHudPreset(mode){
  if(mode==='compact'){for(const key of Object.keys(hudVisibility))hudVisibility[key]=['raceHud','racingDash','trackMapPanel','radarPanel','boostHud'].includes(key);applyHudScale(.88);}
  else {for(const key of Object.keys(hudVisibility))hudVisibility[key]=true;applyHudScale(1);}
+ if(innerWidth<=600&&hudVisibility.trackMapPanel&&hudVisibility.radarPanel)hudVisibility.trackMapPanel=false;
  applyHudVisibility();
 }
 function openGameSettings(){el('gameSettingsOverlay').classList.add('show');applyHudVisibility();applyGraphicsQuality(false);}
 function closeGameSettings(){el('gameSettingsOverlay').classList.remove('show');}
 
+function makeAudioNoiseBuffer(ctx){
+ const length=Math.max(1,Math.floor(ctx.sampleRate*2));
+ const buffer=ctx.createBuffer(1,length,ctx.sampleRate);const data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(.72+Math.random()*.28);
+ return buffer;
+}
+function setAudioGain(node,value,time=.12){if(!node||!audioContext)return;node.gain.setTargetAtTime(Math.max(0,value),audioContext.currentTime,time);}
+function silenceVehicleAudio(time=.08){
+ for(const node of [engineGain,engineNoiseGain,evGain,evWhineGain,squealGain])setAudioGain(node,0,time);
+}
 function initAudio(){
  if(audioContext||!soundEnabled)return;
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
  try{
-  audioContext=new Ctx();engineOscA=audioContext.createOscillator();engineOscB=audioContext.createOscillator();engineFilter=audioContext.createBiquadFilter();engineGain=audioContext.createGain();
-  engineOscA.type='sawtooth';engineOscB.type='triangle';engineFilter.type='lowpass';engineFilter.frequency.value=420;engineGain.gain.value=0;
-  engineOscA.connect(engineFilter);engineOscB.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioContext.destination);
-  engineOscA.start();engineOscB.start();
-  squealOsc=audioContext.createOscillator();squealGain=audioContext.createGain();squealOsc.type='sine';squealOsc.frequency.value=860;squealGain.gain.value=0;squealOsc.connect(squealGain);squealGain.connect(audioContext.destination);squealOsc.start();
+  audioContext=new Ctx();audioNoiseBuffer=makeAudioNoiseBuffer(audioContext);
+  // 내연기관: 거친 톱니파 대신 고조파가 줄어드는 커스텀 파형과 낮은 배기 질감을 사용합니다.
+  engineOscA=audioContext.createOscillator();engineOscB=audioContext.createOscillator();engineFilter=audioContext.createBiquadFilter();engineGain=audioContext.createGain();
+  const real=new Float32Array(12),imag=new Float32Array(12);
+  for(let harmonic=1;harmonic<imag.length;harmonic++)imag[harmonic]=(1/Math.pow(harmonic,1.35))*(harmonic%2?1:.58);
+  engineOscA.setPeriodicWave(audioContext.createPeriodicWave(real,imag));engineOscB.type='triangle';engineFilter.type='lowpass';engineFilter.frequency.value=650;engineFilter.Q.value=.55;engineGain.gain.value=0;
+  engineOscA.connect(engineFilter);engineOscB.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioContext.destination);engineOscA.start();engineOscB.start();
+  engineNoiseSource=audioContext.createBufferSource();engineNoiseSource.buffer=audioNoiseBuffer;engineNoiseSource.loop=true;engineNoiseFilter=audioContext.createBiquadFilter();engineNoiseFilter.type='bandpass';engineNoiseFilter.frequency.value=520;engineNoiseFilter.Q.value=.65;engineNoiseGain=audioContext.createGain();engineNoiseGain.gain.value=0;engineNoiseSource.connect(engineNoiseFilter);engineNoiseFilter.connect(engineNoiseGain);engineNoiseGain.connect(audioContext.destination);engineNoiseSource.start();
+  // 전기차: 부드러운 사인파 모터음과 낮은 인버터 휘파람을 별도 음원으로 사용합니다.
+  evOscA=audioContext.createOscillator();evOscB=audioContext.createOscillator();evWhineOsc=audioContext.createOscillator();evFilter=audioContext.createBiquadFilter();evWhineFilter=audioContext.createBiquadFilter();evGain=audioContext.createGain();evWhineGain=audioContext.createGain();
+  evOscA.type='sine';evOscB.type='triangle';evWhineOsc.type='sine';evFilter.type='lowpass';evFilter.frequency.value=900;evWhineFilter.type='bandpass';evWhineFilter.frequency.value=900;evWhineFilter.Q.value=.7;evGain.gain.value=0;evWhineGain.gain.value=0;
+  evOscA.connect(evFilter);evOscB.connect(evFilter);evFilter.connect(evGain);evGain.connect(audioContext.destination);evWhineOsc.connect(evWhineFilter);evWhineFilter.connect(evWhineGain);evWhineGain.connect(audioContext.destination);
+  evOscA.start();evOscB.start();evWhineOsc.start();
+  // 타이어 마찰음은 순음이 아니라 대역 제한된 노이즈로 처리합니다.
+  squealNoiseSource=audioContext.createBufferSource();squealNoiseSource.buffer=audioNoiseBuffer;squealNoiseSource.loop=true;squealFilter=audioContext.createBiquadFilter();squealFilter.type='bandpass';squealFilter.frequency.value=1250;squealFilter.Q.value=.8;squealGain=audioContext.createGain();squealGain.gain.value=0;squealNoiseSource.connect(squealFilter);squealFilter.connect(squealGain);squealGain.connect(audioContext.destination);squealNoiseSource.start();
   audioUnlocked=true;if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
- }catch(error){console.warn('오디오 초기화 실패',error);audioContext=null;}
+ }catch(error){console.warn('오디오 초기화 실패',error);silenceVehicleAudio(.01);audioContext=null;}
 }
 function unlockAudio(){if(!soundEnabled)return;if(!audioContext)initAudio();else if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});}
-function setSoundEnabled(enabled){soundEnabled=!!enabled;el('soundEnabledToggle').checked=soundEnabled;if(soundEnabled)unlockAudio();else if(audioContext){if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.04);if(squealGain)squealGain.gain.setTargetAtTime(0,audioContext.currentTime,.04);}safeStore('mistwood-sound-enabled',soundEnabled);}
+function setSoundEnabled(enabled){
+ soundEnabled=!!enabled;el('soundEnabledToggle').checked=soundEnabled;
+ if(soundEnabled)unlockAudio();else silenceVehicleAudio(.04);
+ safeStore('mistwood-sound-enabled',soundEnabled);
+}
 function playTone(frequency=650,duration=.10,volume=.035,type='sine'){
- if(!soundEnabled)return;unlockAudio();if(!audioContext)return;
- try{const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type=type;osc.frequency.setValueAtTime(frequency,audioContext.currentTime);gain.gain.setValueAtTime(0.0001,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*soundVolume),audioContext.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration+.03);}catch{}
+ if(!soundEnabled)return;unlockAudio();if(!audioContext||audioContext.state!=='running')return;
+ try{const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type=type;osc.frequency.setValueAtTime(frequency,audioContext.currentTime);gain.gain.setValueAtTime(.0001,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*soundVolume),audioContext.currentTime+.018);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration+.04);}catch{}
 }
+function playBoostSfx(){
+ if(!soundEnabled)return;unlockAudio();if(!audioContext||audioContext.state!=='running')return;
+ const now=audioContext.currentTime;
+ try{
+  const osc=audioContext.createOscillator(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+  osc.type='sine';osc.frequency.setValueAtTime(125,now);osc.frequency.exponentialRampToValueAtTime(520,now+.32);filter.type='lowpass';filter.frequency.setValueAtTime(520,now);filter.frequency.exponentialRampToValueAtTime(1700,now+.28);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.045*soundVolume,now+.045);gain.gain.exponentialRampToValueAtTime(.0001,now+.42);
+  osc.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+.45);
+  const noise=audioContext.createBufferSource(),high=audioContext.createBiquadFilter(),ng=audioContext.createGain();noise.buffer=audioNoiseBuffer;high.type='highpass';high.frequency.value=420;ng.gain.setValueAtTime(.0001,now);ng.gain.linearRampToValueAtTime(.012*soundVolume,now+.035);ng.gain.exponentialRampToValueAtTime(.0001,now+.34);noise.connect(high);high.connect(ng);ng.connect(audioContext.destination);noise.start(now);noise.stop(now+.36);
+ }catch{}
+}
+function playImpactSfx(){
+ if(!soundEnabled||!audioContext||audioContext.state!=='running')return;
+ const now=audioContext.currentTime;
+ try{
+  const osc=audioContext.createOscillator(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();osc.type='sine';osc.frequency.setValueAtTime(105,now);osc.frequency.exponentialRampToValueAtTime(48,now+.16);filter.type='lowpass';filter.frequency.value=260;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035*soundVolume,now+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+.19);osc.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+.21);
+ }catch{}
+}
+let lastCollisionSoundCount=-1;
 function updateEngineAudio(){
- if(!soundEnabled||!audioContext||!engineGain||audioContext.state!=='running')return;
- const me=latestPlayers.find(p=>p.id===localPlayerId);if(!me||!roomStarted||replayMode){engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(squealGain)squealGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);return;}
- const vehicle=VEHICLES.find(v=>v.id===me.vehicleId)||VEHICLES[0],speed=Math.abs(Number(me.speed)||0),throttle=me.controls?.forward?1:0,steer=(me.controls?.left||me.controls?.right)?1:0,brake=me.controls?.brake?1:0;
- const electric=vehicle.powertrain==='electric';const base=electric?54:48;const pitch=base+speed*(electric?5.2:9.0)+throttle*(electric?44:78);
- engineOscA.frequency.setTargetAtTime(pitch,audioContext.currentTime,.08);engineOscB.frequency.setTargetAtTime(pitch*(electric?1.51:2.02),audioContext.currentTime,.10);engineFilter.frequency.setTargetAtTime(240+speed*70+throttle*340,audioContext.currentTime,.12);
- const volume=(.008+Math.min(.040,throttle*.020+speed*.00055))*soundVolume;engineGain.gain.setTargetAtTime(volume,audioContext.currentTime,.12);
- const squeal=Math.min(.045,(steer*.018+brake*.012)*Math.max(0,(speed-6)/18))*soundVolume;squealGain.gain.setTargetAtTime(squeal,audioContext.currentTime,.09);squealOsc.frequency.setTargetAtTime(690+speed*9,audioContext.currentTime,.1);
+ if(!soundEnabled||!audioContext||audioContext.state!=='running')return;
+ const me=latestPlayers.find(p=>p.id===localPlayerId);
+ if(!me||!roomStarted||replayMode){silenceVehicleAudio(.09);lastCollisionSoundCount=-1;return;}
+ const vehicle=VEHICLES.find(v=>v.id===me.vehicleId)||VEHICLES[0];
+ const speed=Math.abs(Number(me.speed)||0),controlsNow=me.controls||controls;
+ const throttle=controlsNow.forward?1:0,steer=(controlsNow.left||controlsNow.right)?1:0,brake=controlsNow.brake?1:0;
+ const maxSpeed=Math.max(1,Number(me.tune?.topSpeed)||32),speedRatio=Math.max(0,Math.min(1.15,speed/maxSpeed));
+ const rpm=Math.max(850,Math.min(7200,Number(displayedRpm)||850));
+ const firingHz=Math.max(27,Math.min(240,rpm/30));
+ const now=audioContext.currentTime;
+ engineOscA.frequency.setTargetAtTime(firingHz,now,.10);engineOscB.frequency.setTargetAtTime(firingHz*1.98,now,.12);
+ engineFilter.frequency.setTargetAtTime(480+speedRatio*390+throttle*560,now,.16);
+ engineNoiseFilter.frequency.setTargetAtTime(420+speedRatio*260+throttle*300,now,.18);
+ evOscA.frequency.setTargetAtTime(42+speed*4.35+throttle*24,now,.12);evOscB.frequency.setTargetAtTime((42+speed*4.35+throttle*24)*2.02,now,.14);
+ evFilter.frequency.setTargetAtTime(520+speedRatio*460+throttle*360,now,.16);evWhineOsc.frequency.setTargetAtTime(210+speed*17+throttle*115,now,.18);evWhineFilter.frequency.setTargetAtTime(650+speed*18+throttle*200,now,.18);
+ let combustionMix=vehicle.powertrain==='combustion'?1:0,electricMix=vehicle.powertrain==='electric'?1:0;
+ if(vehicle.powertrain==='hybrid'){
+  // 계기판에 이미 표시되는 EV DRIVE / ENGINE 전환 상태와 소리를 함께 전환합니다.
+  const engineMode=dashHybridMode==='ENGINE';combustionMix=engineMode ? .88 : .035;electricMix=engineMode ? .24 : .88;
+ }
+ const combustionLevel=(.010+throttle*.012+speedRatio*.005)*soundVolume*combustionMix;
+ const engineTexture=(.0010+throttle*.0026+speedRatio*.0015)*soundVolume*combustionMix;
+ const evLevel=(.0065+throttle*.0045+speedRatio*.004)*soundVolume*electricMix;
+ const inverterLevel=(.0008+throttle*.0012+speedRatio*.0015)*soundVolume*electricMix;
+ setAudioGain(engineGain,combustionLevel,.14);setAudioGain(engineNoiseGain,engineTexture,.18);setAudioGain(evGain,evLevel,.16);setAudioGain(evWhineGain,inverterLevel,.18);
+ const turnLoad=steer*Math.max(0,Math.min(1,(speed-9)/17));const brakeLoad=brake*Math.max(0,Math.min(1,(speed-11)/18));
+ const tireLevel=Math.min(.018,(Math.max(0,turnLoad-.30)*.012+Math.max(0,brakeLoad-.40)*.009))*soundVolume;
+ squealFilter.frequency.setTargetAtTime(900+speed*17,now,.12);setAudioGain(squealGain,tireLevel,.10);
+ const collisions=Math.max(0,Number(me.collisions)||0);
+ if(lastCollisionSoundCount<0)lastCollisionSoundCount=collisions;
+ else if(collisions>lastCollisionSoundCount){playImpactSfx();lastCollisionSoundCount=collisions;}
+ else if(collisions<lastCollisionSoundCount)lastCollisionSoundCount=collisions;
 }
-
 function initGarageShowroom(){
  if(showroomRenderer||!THREE)return;const canvas=el('garagePreviewCanvas');if(!canvas)return;
  try{
@@ -835,7 +952,7 @@ function handleServerMessage(msg){
  if(msg.type==='race-finished'){
   raceState=msg.race||raceState;showRaceResults(msg.results||raceState?.results||[]);return;
  }
- if(msg.type==='ability-result'){if(String(msg.message||'').includes('부스트'))playTone(420,.24,.05,'sawtooth');showToast(msg.message);if(msg.boostsRemaining!==undefined)renderBoostHud({boostsRemaining:msg.boostsRemaining,boostRemaining:msg.boostRemaining,cooldown:msg.cooldown});return;}
+ if(msg.type==='ability-result'){if(String(msg.message||'').includes('부스트'))playBoostSfx();showToast(msg.message);if(msg.boostsRemaining!==undefined)renderBoostHud({boostsRemaining:msg.boostsRemaining,boostRemaining:msg.boostRemaining,cooldown:msg.cooldown});return;}
 }
 function formatTime(ms){const safe=Math.max(0,Math.floor(ms||0));const m=Math.floor(safe/60000);const s=Math.floor((safe%60000)/1000);const d=Math.floor((safe%1000)/100);return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${d}`;}
 function updateRaceHud(players,race){
@@ -990,7 +1107,7 @@ function updateRacingDashboard(){
  dashLastTelemetryAt=now;
  const newRaceKey=raceState?.countdownEndsAt??null;
  if(dashVehicleKey!==vehicle.id||dashRaceKey!==newRaceKey){
-  dashVehicleKey=vehicle.id;dashRaceKey=newRaceKey;dashBatteryPercent=type==='hybrid'?82:96;dashHybridMode='EV';dashHybridModeSince=now;displayedRpm=850;
+  lastCollisionSoundCount=-1;dashVehicleKey=vehicle.id;dashRaceKey=newRaceKey;dashBatteryPercent=type==='hybrid'?82:96;dashHybridMode='EV';dashHybridModeSince=now;displayedRpm=850;
  }
  const speedMs=Number(me.speed)||0,speedKmh=Math.abs(speedMs)*3.6;
  const tune=me.tune||DEFAULT_TUNE;
@@ -1162,6 +1279,7 @@ function updateBoostHudDisplay(){
  else if(cooldown>0) status=`재장전 중 ${cooldown.toFixed(1)}초`;
  else status='사용 가능 · 재장전 완료';
  el('boostCooldownValue').textContent=status;
+ const mobileBoost=el('mobileBoost');if(mobileBoost&&selectedDevice==='mobile')mobileBoost.textContent=`BOOST ${remaining}/5${cooldown>0?` · ${cooldown.toFixed(0)}s`:''}`;
 }
 function renderDraftHud(player){
  const hud=el('draftHud');if(!hud)return;
@@ -1206,10 +1324,10 @@ function enterGame(){
  spectatorMode=false;spectatorCameraInitialized=false;
  el('startOverlay').style.display='none';el('gameHud').classList.add('show');el('rightHud').classList.add('show');el('gameButtons').classList.add('show');el('raceResultOverlay').classList.remove('show');el('spectatorHud').classList.remove('show');el('spectatorBoard').classList.remove('show');raceResultsShown=false;
  if(document.activeElement&&typeof document.activeElement.blur==='function')document.activeElement.blur();
- el('mobileControls').classList.toggle('show',selectedDevice==='mobile');renderControlGuide();el('cameraHud').classList.add('show');el('racingDash').classList.add('show');el('trackMapPanel').classList.add('show');el('radarPanel').classList.add('show');el('dashDriverStrip').classList.add('show');renderDraftHud(latestPlayers.find(p=>p.id===localPlayerId));el('hudRoomCode').textContent=roomCode;drawTrackMap(latestPlayers);updateRacingDashboard();showToast('3초 카운트다운 후 출발합니다!');
+ el('mobileControls').classList.toggle('show',selectedDevice==='mobile');document.body.classList.toggle('mobile-controls-active',selectedDevice==='mobile');renderControlGuide();el('cameraHud').classList.add('show');el('racingDash').classList.add('show');el('trackMapPanel').classList.add('show');el('radarPanel').classList.add('show');el('dashDriverStrip').classList.add('show');renderDraftHud(latestPlayers.find(p=>p.id===localPlayerId));el('hudRoomCode').textContent=roomCode;drawTrackMap(latestPlayers);updateRacingDashboard();showToast('3초 카운트다운 후 출발합니다!');
 }
 function returnToLobbyView(){
- spectatorMode=false;spectatorId=null;spectatorCameraInitialized=false;spectatorCameraKeys.clear();
+ spectatorMode=false;spectatorId=null;spectatorCameraInitialized=false;spectatorCameraKeys.clear();document.body.classList.remove('mobile-controls-active');
  el('spectatorHud').classList.remove('show');el('spectatorBoard').classList.remove('show');el('cameraHud').classList.remove('show');el('radarPanel').classList.remove('show');el('replayPanel').classList.remove('show');replayMode=false;el('gameSettingsOverlay').classList.remove('show');el('startOverlay').style.display='flex';el('controlGuide').classList.remove('show');el('finishCountdownHud').classList.remove('show');el('gameHud').classList.remove('show');el('rightHud').classList.remove('show');el('gameButtons').classList.remove('show');el('mobileControls').classList.remove('show');el('raceHud').classList.remove('show');el('lapTimesPanel').classList.remove('show');el('startCountdown').classList.remove('show');el('boostHud').classList.remove('show');el('draftHud').classList.remove('show');el('racingDash').classList.remove('show');el('trackMapPanel').classList.remove('show');el('dashDriverStrip').classList.remove('show');el('raceResultOverlay').classList.remove('show');raceResultsShown=false;raceState=null;controls={forward:false,reverse:false,left:false,right:false,brake:false};
 }
 function resetToGarage(){roomCode='';localPlayerId=null;hostId='';roomStarted=false;latestPlayers=[];roomEntryPending=false;spectatorMode=false;spectatorId=null;spectatorCameraInitialized=false;for(const p of remotePlayers.values()){disposeBoostSmokeEmitter(p.root);disposeTireEffects(p.root);scene?.remove(p.root);}remotePlayers.clear();if(localRoot){disposeBoostSmokeEmitter(localRoot);disposeTireEffects(localRoot);scene?.remove(localRoot);localRoot=null;}el('roomLobby').classList.remove('show');returnToLobbyView();setStatus('방에서 나왔습니다. 공개 방 목록을 새로고침합니다.');refreshRoomBrowser();}
@@ -1242,7 +1360,7 @@ el('cameraCycleBtn').addEventListener('click',()=>cycleCamera(1));el('cameraNext
 el('gameSettingsBtn').addEventListener('click',openGameSettings);el('settingsCloseBtn').addEventListener('click',closeGameSettings);el('gameSettingsOverlay').addEventListener('click',e=>{if(e.target===el('gameSettingsOverlay'))closeGameSettings();});
 el('graphicsQualityButtons').addEventListener('click',e=>{const btn=e.target.closest('[data-quality]');if(!btn)return;graphicsQuality=btn.dataset.quality;applyGraphicsQuality(true);});
 el('soundEnabledToggle').addEventListener('change',e=>setSoundEnabled(e.target.checked));el('soundVolumeSlider').addEventListener('input',e=>{soundVolume=Math.max(0,Math.min(1,Number(e.target.value)/100));safeStore('mistwood-sound-volume',soundVolume);});
-document.querySelectorAll('[data-hud-toggle]').forEach(input=>input.addEventListener('change',()=>{hudVisibility[input.dataset.hudToggle]=input.checked;applyHudVisibility();}));
+document.querySelectorAll('[data-hud-toggle]').forEach(input=>input.addEventListener('change',()=>{const key=input.dataset.hudToggle;hudVisibility[key]=input.checked;if(innerWidth<=600&&input.checked&&key==='radarPanel')hudVisibility.trackMapPanel=false;if(innerWidth<=600&&input.checked&&key==='trackMapPanel')hudVisibility.radarPanel=false;applyHudVisibility();}));
 el('hudScaleSlider').addEventListener('input',e=>applyHudScale(Number(e.target.value)/100));el('hudResetBtn').addEventListener('click',()=>{resetHudLayout();applyHudPreset('full');});el('hudCompactBtn').addEventListener('click',()=>applyHudPreset('compact'));el('hudFullBtn').addEventListener('click',()=>applyHudPreset('full'));
 document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio,{passive:true});
 
@@ -1250,8 +1368,8 @@ setInterval(()=>{if(roomStarted&&!spectatorMode&&socket?.readyState===WebSocket.
 
 el('mapSelect').addEventListener('change',()=>chooseMap(el('mapSelect').value));
 el('advancedToggle').addEventListener('click',()=>{isAdvancedTuning=!isAdvancedTuning;el('tuningAdvanced').style.display=isAdvancedTuning?'grid':'none';el('advancedToggle').textContent=isAdvancedTuning?'고급 튜닝 접기':'고급 튜닝 펼치기 (추가 4개 설정)';});
-el('pcChoice').addEventListener('click',()=>{selectedDevice='pc';el('pcChoice').classList.add('active');el('mobileChoice').classList.remove('active');renderControlGuide();});
-el('mobileChoice').addEventListener('click',()=>{selectedDevice='mobile';el('mobileChoice').classList.add('active');el('pcChoice').classList.remove('active');renderControlGuide();});
+el('pcChoice').addEventListener('click',()=>{selectedDevice='pc';document.body.classList.remove('mobile-controls-active');el('mobileControls').classList.remove('show');el('pcChoice').classList.add('active');el('mobileChoice').classList.remove('active');renderControlGuide();});
+el('mobileChoice').addEventListener('click',()=>{selectedDevice='mobile';document.body.classList.add('mobile-controls-active');el('mobileControls').classList.add('show');el('mobileChoice').classList.add('active');el('pcChoice').classList.remove('active');renderControlGuide();});
 el('createRoomBtn').addEventListener('click',createRoom);
 el('roomBrowserList').addEventListener('click',event=>{const button=event.target.closest('[data-room-action]');if(!button||button.disabled)return;enterListedRoom(button.dataset.roomAction,button.dataset.roomCode);});
 el('refreshRoomsBtn').addEventListener('click',refreshRoomBrowser);
@@ -1265,7 +1383,7 @@ spectatorCanvas.addEventListener('pointerdown',e=>{if(!spectatorMode||spectatorC
 spectatorCanvas.addEventListener('pointermove',e=>{if(!spectatorDragging||!spectatorLastPointer)return;const dx=e.clientX-spectatorLastPointer.x,dy=e.clientY-spectatorLastPointer.y;spectatorLastPointer={x:e.clientX,y:e.clientY};spectatorFreeYaw-=dx*.004;spectatorFreePitch=Math.max(-1.15,Math.min(.65,spectatorFreePitch+dy*.003));});
 const endSpectatorDrag=()=>{spectatorDragging=false;spectatorLastPointer=null;};spectatorCanvas.addEventListener('pointerup',endSpectatorDrag);spectatorCanvas.addEventListener('pointercancel',endSpectatorDrag);
 graphicsQuality=safeLoad('mistwood-graphics-quality','balanced');if(!GRAPHICS_PRESETS[graphicsQuality])graphicsQuality='balanced';
-hudVisibility={...hudVisibility,...safeLoad('mistwood-hud-visibility',{})};hudScale=Number(safeLoad('mistwood-hud-scale',1))||1;
+hudVisibility={...hudVisibility,...safeLoad('mistwood-hud-visibility',{})};hudScale=Number(safeLoad('mistwood-hud-scale',1))||1;if(innerWidth<=600&&hudVisibility.trackMapPanel&&hudVisibility.radarPanel)hudVisibility.trackMapPanel=false;
 soundEnabled=safeLoad('mistwood-sound-enabled',true)!==false;{const savedVolume=Number(safeLoad('mistwood-sound-volume',.55));soundVolume=Number.isFinite(savedVolume)?Math.max(0,Math.min(1,savedVolume)):.55;}
 fillMapSelector();renderTuneFields();renderGarage();bindShowroomInput();applyHudVisibility();applyHudScale(hudScale);el('soundEnabledToggle').checked=soundEnabled;el('soundVolumeSlider').value=String(Math.round(soundVolume*100));applyGraphicsQuality(false);attachHudDragging();setCameraMode('chase');connectServer();
 
