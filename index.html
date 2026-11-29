@@ -472,6 +472,92 @@
 @media(max-width:760px){.room-game-mode-row{grid-template-columns:1fr 1fr}.room-game-mode-row>small{grid-column:1/-1}}
 @media(max-width:420px){.room-game-mode-row{grid-template-columns:1fr}.room-game-mode-row>small{grid-column:auto}}
 
+
+/* ===== V4.3 HOME EXPERIENCE: guided setup without removing legacy controls ===== */
+.home-panel{width:min(1380px,100%);padding:clamp(16px,2.4vw,32px);scroll-behavior:smooth}
+.home-panel .race-home-brand{gap:22px;align-items:center;margin:8px 0 22px}
+.home-panel .race-home-heading{min-width:0}
+.home-panel .race-home-subtitle{margin-top:9px;max-width:620px;color:#a9c3ba;font-size:11px;font-weight:800;letter-spacing:.10em;line-height:1.6}
+.home-panel .home-hero-top{margin-bottom:12px;padding-bottom:12px}
+.home-step-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:8px 0 24px}
+.home-step-link{display:flex;align-items:center;gap:12px;min-width:0;padding:13px 14px;border:1px solid rgba(191,224,210,.16);border-radius:9px 15px 9px 15px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));color:#e9f7f0;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.home-step-link:hover{transform:translateY(-1px);border-color:rgba(255,153,92,.55)}
+.home-step-link.active{border-color:rgba(255,153,92,.65);background:linear-gradient(105deg,rgba(255,130,70,.14),rgba(255,255,255,.025));box-shadow:inset 3px 0 #ff9457}
+.home-step-number{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid rgba(255,160,105,.42);border-radius:9px;color:#ffb27e;font-size:12px;font-weight:1000;font-variant-numeric:tabular-nums}
+.home-step-link>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.home-step-link b{font-size:12px;line-height:1.3}
+.home-step-link small{color:#9db7ac;font-size:9px;line-height:1.4}
+.home-step-arrow{margin-left:auto;color:#ffb27e;font-size:17px}
+.home-step-section{scroll-margin-top:16px;margin:0 0 22px;padding:clamp(13px,2vw,20px);border:1px solid rgba(190,225,210,.15);border-radius:12px 20px 12px 20px;background:linear-gradient(145deg,rgba(12,31,32,.86),rgba(5,18,21,.74));box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.home-step-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.09)}
+.home-step-heading h2{margin:4px 0 4px;color:#f4fff9;font-size:clamp(18px,2.3vw,24px);font-weight:1000;letter-spacing:-.025em}
+.home-step-heading p{margin:0;color:#9db7ac;font-size:11px;line-height:1.5}
+.home-step-eyebrow{color:#ffad78;font-size:9px;font-weight:1000;letter-spacing:.16em}
+.home-step-count{flex:none;padding:7px 10px;border:1px solid rgba(255,156,100,.25);border-radius:999px;color:#ffc093;background:rgba(255,130,70,.06);font-size:8px;font-weight:1000;letter-spacing:.1em}
+.home-driver-top{display:grid;grid-template-columns:minmax(245px,.68fr) minmax(0,1.32fr);gap:12px;align-items:stretch}
+#homeDriverProfileSlot>.box{height:100%;margin:0;display:flex;flex-direction:column;justify-content:center}
+#homeDriverProfileSlot .fineprint{line-height:1.55}
+#homeShowroomSlot .showroom{margin:0;min-height:250px;height:100%;grid-template-columns:minmax(0,1.12fr) minmax(190px,.88fr);background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border-color:rgba(255,255,255,.12)}
+#homeShowroomSlot .showroom-view{min-height:230px}
+#homeShowroomSlot #garagePreviewCanvas{height:230px}
+.home-subsection-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:18px 0 9px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.home-subsection-heading>div{display:grid;gap:3px}
+.home-subsection-heading b{color:#eefaf4;font-size:13px}
+.home-subsection-heading small{color:#9eb9ad;font-size:10px}
+.home-subsection-heading>span{color:#ffb27e;font-size:8px;font-weight:1000;letter-spacing:.13em}
+#homeGarageHeadingSlot .garage-head{margin:0 0 9px;display:none}
+#homeGarageSlot .garage{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#homeGarageSlot .car-card{min-height:104px;padding:11px;border-radius:9px 14px 9px 14px}
+#homeSelectedInfoSlot .selected-info{margin-top:10px}
+.home-setup-grid{display:grid;grid-template-columns:minmax(270px,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+#homeCircuitSlot>section.box,#homeTuningSlot>section.box{height:100%;margin:0!important}
+#homeCircuitSlot .theme-picker{margin-top:16px!important;padding-top:14px!important}
+#homeCircuitSlot .field,#homeTuningSlot .tune-item input{width:100%}
+#homeTuningSlot .tune-grid{gap:10px}
+#homeTuningSlot .tune-item{min-width:0}
+.home-online-grid{display:grid;grid-template-columns:minmax(235px,.68fr) minmax(0,1.32fr);gap:12px;align-items:stretch}
+#homeCreateRoomSlot>section.box{height:100%;margin:0;display:flex;flex-direction:column;justify-content:center}
+#homeRoomBrowserSlot>.room-browser-box{height:100%;margin:0}
+#homeRoomBrowserSlot .room-browser-list{max-height:310px;overflow:auto}
+.home-online-grid .room-browser-head{align-items:center}
+.home-online-grid .room-browser-head>div{min-width:0}
+.home-online-grid .room-browser-head .fineprint{max-width:420px;line-height:1.5}
+.home-step-section .box-title{font-size:10px}
+.home-panel>.fineprint:last-child{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);text-align:center}
+@media(max-width:1000px){
+ .home-panel{width:min(100%,960px)}
+ #homeGarageSlot .garage{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .home-driver-top{grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr)}
+ #homeShowroomSlot .showroom{grid-template-columns:1fr}
+ #homeShowroomSlot .showroom-view{min-height:190px}
+ #homeShowroomSlot #garagePreviewCanvas{height:190px}
+}
+@media(max-width:760px){
+ .home-panel .race-home-brand{align-items:flex-start;flex-direction:column;gap:12px}
+ .home-step-nav{grid-template-columns:1fr;gap:7px;margin-bottom:16px}
+ .home-step-link{padding:10px 12px}
+ .home-step-link small{font-size:9px}
+ .home-step-heading{align-items:flex-start}
+ .home-step-count{display:none}
+ .home-driver-top,.home-setup-grid,.home-online-grid{grid-template-columns:1fr}
+ #homeDriverProfileSlot>.box{min-height:0}
+ #homeGarageSlot .garage{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #homeRoomBrowserSlot .room-browser-list{max-height:260px}
+}
+@media(max-width:480px){
+ .home-panel{padding:13px}
+ .home-step-section{padding:12px;margin-bottom:14px}
+ .home-step-heading h2{font-size:19px}
+ #homeGarageSlot .garage{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #homeGarageSlot .car-card{min-height:96px;padding:8px}
+ #homeShowroomSlot .showroom-copy{padding:12px}
+ #homeShowroomSlot .showroom-view{min-height:165px}
+ #homeShowroomSlot #garagePreviewCanvas{height:165px}
+ .home-online-grid .room-browser-head{align-items:flex-start;flex-direction:column}
+ .home-online-grid .room-browser-head .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.home-step-link{transition:none}.home-panel{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
@@ -483,9 +569,41 @@
    <span class="home-season">SEASON 01 <i> / </i> ONLINE CHAMPIONSHIP</span>
   </div>
   <div class="brand race-home-brand">
-   <div class="race-home-heading"><div class="eyebrow">YOUR GRID. YOUR LINE. YOUR RACE.</div><h1>APEX GRID <span class="race-word">RACING</span></h1><div class="race-home-subtitle">ONLINE CIRCUIT CHAMPIONSHIP <span>·</span> BUILD YOUR GRID & TAKE THE FLAG</div></div>
+   <div class="race-home-heading"><div class="eyebrow">CHOOSE YOUR CAR. SET YOUR CIRCUIT. START YOUR RACE.</div><h1>APEX GRID <span class="race-word">RACING</span></h1><div class="race-home-subtitle">ONLINE RACING HUB <span>·</span> CREATE A ROOM OR JOIN YOUR FRIENDS</div></div>
    <div id="serverStatusPanel" class="server-status-panel" aria-live="polite"><div class="server-status-head"><span id="connectionPill" class="connection-status">서버 연결 중...</span><span class="server-online-count"><b id="homeOnlineCount">0</b>명 참가 중</span></div><div id="connectionStatus" class="status">온라인 레이싱 서버에 연결하는 중입니다.</div></div>
   </div>
+
+  <nav class="home-step-nav" aria-label="레이스 준비 단계">
+   <button type="button" class="home-step-link active" data-home-jump="homeStepDriver">
+    <span class="home-step-number">01</span><span><b>드라이버 · 차량</b><small>닉네임과 출전 차량 선택</small></span><span class="home-step-arrow">→</span>
+   </button>
+   <button type="button" class="home-step-link" data-home-jump="homeStepSetup">
+    <span class="home-step-number">02</span><span><b>서킷 · 레이스 설정</b><small>트랙, 월드, 차량 세팅</small></span><span class="home-step-arrow">→</span>
+   </button>
+   <button type="button" class="home-step-link" data-home-jump="homeStepOnline">
+    <span class="home-step-number">03</span><span><b>온라인 플레이</b><small>방 생성 또는 친구 방 참가</small></span><span class="home-step-arrow">→</span>
+   </button>
+  </nav>
+
+  <section id="homeStepDriver" class="home-step-section" aria-labelledby="homeDriverTitle">
+   <div class="home-step-heading"><div><span class="home-step-eyebrow">01 / DRIVER GARAGE</span><h2 id="homeDriverTitle">출전 준비</h2><p>닉네임과 조작 장치를 정하고, 원하는 차량을 선택하세요.</p></div><span class="home-step-count">PROFILE & MACHINE</span></div>
+   <div class="home-driver-top"><div id="homeDriverProfileSlot"></div><div id="homeShowroomSlot"></div></div>
+   <div class="home-subsection-heading"><div><b>출전 차량 선택</b><small>선택한 차량은 온라인 방에 참가할 때 사용됩니다.</small></div><span>15 MACHINES</span></div>
+   <div id="homeGarageHeadingSlot"></div>
+   <div id="homeGarageSlot"></div>
+   <div id="homeSelectedInfoSlot"></div>
+  </section>
+
+  <section id="homeStepSetup" class="home-step-section" aria-labelledby="homeSetupTitle">
+   <div class="home-step-heading"><div><span class="home-step-eyebrow">02 / EVENT CONFIGURATION</span><h2 id="homeSetupTitle">레이스 설정</h2><p>10개 서킷과 4개 월드 환경은 자유롭게 조합할 수 있습니다.</p></div><span class="home-step-count">CIRCUIT & ENGINEERING</span></div>
+   <div class="home-setup-grid"><div id="homeCircuitSlot"></div><div id="homeTuningSlot"></div></div>
+  </section>
+
+  <section id="homeStepOnline" class="home-step-section" aria-labelledby="homeOnlineTitle">
+   <div class="home-step-heading"><div><span class="home-step-eyebrow">03 / ONLINE PADDOCK</span><h2 id="homeOnlineTitle">친구와 레이스</h2><p>새 방을 만들거나 공개 목록에서 친구의 방을 찾아 참가하세요.</p></div><span class="home-step-count">CREATE · JOIN · SPECTATE</span></div>
+   <div class="home-online-grid"><div id="homeCreateRoomSlot"></div><div id="homeRoomBrowserSlot"></div></div>
+  </section>
+
 
   <div class="top-grid">
    <section class="box">
@@ -497,13 +615,13 @@
    <section class="box">
     <div class="box-title">02 / BUILD YOUR RACE ROOM</div>
     <input id="roomNameInput" class="field" maxlength="28" placeholder="방 이름 (예: 친구들과 그랑프리)" value="" />
-    <button id="createRoomBtn" class="btn" style="width:100%;margin-top:9px" disabled>새 온라인 방 만들기</button>
+    <button id="createRoomBtn" class="btn" style="width:100%;margin-top:9px" disabled>레이스 방 만들기</button>
    </section>
   </div>
   <section class="box room-browser-box">
-   <div class="room-browser-head"><div><div class="box-title" style="margin:0">03 / LIVE PADDOCK · PUBLIC ROOMS</div><div class="fineprint" style="margin:4px 0 0">공개 레이스 룸을 찾아 참가하거나, 진행 중인 그랑프리를 라이브 관전하세요.</div></div><button id="refreshRoomsBtn" class="btn secondary" type="button">↻ 새로고침</button></div>
+   <div class="room-browser-head"><div><div class="box-title" style="margin:0">03 / LIVE PADDOCK · PUBLIC ROOMS</div><div class="fineprint" style="margin:4px 0 0">대기 중인 방에는 참가하고, 진행 중인 레이스는 관전할 수 있습니다.</div></div><button id="refreshRoomsBtn" class="btn secondary" type="button">↻ 새로고침</button></div>
    <div id="roomBrowserList" class="room-browser-list" aria-live="polite"><div class="room-browser-empty">공개 방 목록을 불러오는 중...</div></div>
-   <div class="fineprint">PUBLIC PADDOCK · 대기 중인 방은 참가, 진행 중인 경기는 관전할 수 있습니다.</div>
+   <div class="fineprint">공개 방 목록은 자동 갱신됩니다. 대기 중인 방은 참가, 진행 중인 방은 관전할 수 있습니다.</div>
   </section>
   <section class="box" style="margin:12px 0">
    <div class="box-title">04 / CIRCUIT & WORLD SELECTION</div>
@@ -511,20 +629,20 @@
    <div id="mapDescription" class="map-description">트랙 설명을 불러오는 중...</div>
    <div id="mapMeta" class="map-meta"></div>
    <div class="theme-picker" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-    <div class="box-title" style="margin-bottom:8px">WORLD DESTINATION · ALL 10 CIRCUITS</div>
+    <div class="box-title" style="margin-bottom:8px">월드 환경 · 모든 서킷에 적용</div>
     <select id="worldThemeSelect" class="field" aria-label="월드 테마 선택"></select>
     <div id="worldThemeDescription" class="map-description" style="margin-top:7px">숲 테마 · 모든 트랙에 적용됩니다.</div>
    </div>
   </section>
   <section class="box" style="margin:12px 0">
-   <div class="box-title">05 / RACE ENGINEERING · SHARED TUNING</div>
+   <div class="box-title">RACE ENGINEERING · 공통 차량 세팅</div>
    <div class="fineprint" style="margin-top:0">방장이 튜닝을 확정하면 차종과 관계없이 방 안의 모든 차량이 같은 주행 설정을 사용합니다. 참가자는 방장의 설정을 그대로 받아 사용합니다.</div>
    <div id="tuningHint" class="fineprint">새 방을 만든 사람의 튜닝이 모든 참가자에게 공통 적용됩니다.</div><div id="tuningSimple" class="tune-grid"></div>
    <button id="advancedToggle" class="advanced-toggle" type="button">고급 튜닝 펼치기 (추가 4개 설정)</button>
    <div id="tuningAdvanced" class="tune-grid" style="display:none"></div>
-   <div class="fineprint">초급 과제: 최고 속도·가속·조향 3개만 바꿔 보기. 심화 과제: 브레이크·접지력·후진 속도·굴림 저항까지 조절해 보세요. 굴림 저항을 낮추면 페달을 놓아도 속도가 오래 유지됩니다.</div>
+   <div class="fineprint">기본 세팅은 바로 사용할 수 있습니다. 방장은 고급 튜닝에서 브레이크, 접지력, 후진 속도와 굴림 저항을 조절할 수 있습니다.</div>
   </section>
-  <div class="garage-head"><strong>06 / THE GRID · SELECT YOUR MACHINE</strong><span>15 CARS · 개인 차량 선택 / 방 공통 세팅</span></div>
+  <div class="garage-head"><strong>06 / THE GRID · SELECT YOUR MACHINE</strong><span>15종 차량 · 원하는 차를 선택하세요</span></div>
   <div id="garage" class="garage"></div>
   <section class="showroom" aria-label="3D 차량 전시장">
    <div class="showroom-view"><span class="showroom-badge">APEX GRID 3D SHOWROOM · 360°</span><canvas id="garagePreviewCanvas" aria-label="선택한 차량 3D 미리보기"></canvas></div>
@@ -548,7 +666,7 @@
    <div class="row" style="align-items:center;margin:10px 0"><label for="lapCountSelect" class="fineprint" style="margin:0">레이스 랩 수</label><select id="lapCountSelect" class="field small-field" style="max-width:100px"><option value="1">1랩</option><option value="2">2랩</option><option value="3" selected>3랩</option><option value="4">4랩</option><option value="5">5랩</option><option value="6">6랩</option><option value="7">7랩</option><option value="8">8랩</option><option value="9">9랩</option><option value="10">10랩</option><option value="11">11랩</option><option value="12">12랩</option><option value="13">13랩</option><option value="14">14랩</option><option value="15">15랩</option><option value="16">16랩</option><option value="17">17랩</option><option value="18">18랩</option><option value="19">19랩</option><option value="20">20랩</option></select></div>
    <div class="row"><button id="readyRoomBtn" class="btn secondary" style="display:none">준비 완료</button><button id="startRoomBtn" class="btn" disabled>레이스 시작</button><span id="hostHint" class="fineprint">모든 참가자가 준비하면 시작할 수 있어요.</span></div>
   </div>
-  <div class="fineprint">APEX GRID ONLINE · 공식 온라인 서킷 레이싱. 친구들과 함께 트랙과 월드 환경을 선택해 경쟁하세요.</div>
+  <div class="fineprint">APEX GRID RACING · 친구들과 서킷을 선택하고 온라인 레이스를 시작하세요.</div>
  </main>
 </div>
 <div id="gameHud" class="hud"><div class="hud-card"><small>SPEED</small><strong class="mint"><span id="speedValue">0</span><span style="font-size:10px"> km/h</span></strong></div><div class="hud-card"><small>ROOM</small><strong id="hudRoomCode" style="font-size:16px">-----</strong></div><div class="hud-card"><small>DRIVERS</small><strong id="driverCount">1/8</strong></div></div>
@@ -1648,6 +1766,41 @@ graphicsQuality=safeLoad('mistwood-graphics-quality','balanced');if(!GRAPHICS_PR
 currentThemeId=safeLoad('mistwood-world-theme','forest');if(!WORLD_THEMES[currentThemeId])currentThemeId='forest';
 hudVisibility={...hudVisibility,...safeLoad('mistwood-hud-visibility',{})};hudScale=Number(safeLoad('mistwood-hud-scale',1))||1;if(innerWidth<=850&&hudVisibility.trackMapPanel&&hudVisibility.radarPanel)hudVisibility.trackMapPanel=false;
 soundEnabled=safeLoad('mistwood-sound-enabled',true)!==false;{const savedVolume=Number(safeLoad('mistwood-sound-volume',.55));soundVolume=Number.isFinite(savedVolume)?Math.max(0,Math.min(1,savedVolume)):.55;}
+function buildHomeDashboard(){
+ const home=document.querySelector('.home-panel');
+ const topGrid=home?.querySelector(':scope > .top-grid');
+ if(!home||!topGrid||home.dataset.dashboardBuilt==='1')return;
+ const profile=topGrid.querySelector(':scope > section:nth-child(1)');
+ const createRoom=topGrid.querySelector(':scope > section:nth-child(2)');
+ const roomBrowser=home.querySelector(':scope > .room-browser-box');
+ const circuit=home.querySelector(':scope > section.box:has(#mapSelect)');
+ const tuning=home.querySelector(':scope > section.box:has(#tuningSimple)');
+ const garageHead=home.querySelector(':scope > .garage-head');
+ const garage=home.querySelector(':scope > #garage');
+ const showroom=home.querySelector(':scope > .showroom');
+ const selectedInfo=home.querySelector(':scope > #selectedInfo');
+ const move=(node,slotId)=>{const slot=el(slotId);if(node&&slot)slot.appendChild(node);};
+ move(profile,'homeDriverProfileSlot');
+ move(showroom,'homeShowroomSlot');
+ move(garageHead,'homeGarageHeadingSlot');
+ move(garage,'homeGarageSlot');
+ move(selectedInfo,'homeSelectedInfoSlot');
+ move(circuit,'homeCircuitSlot');
+ move(tuning,'homeTuningSlot');
+ move(createRoom,'homeCreateRoomSlot');
+ move(roomBrowser,'homeRoomBrowserSlot');
+ topGrid.remove();
+ home.dataset.dashboardBuilt='1';
+ document.querySelectorAll('[data-home-jump]').forEach(button=>{
+  button.addEventListener('click',()=>{
+   const target=el(button.dataset.homeJump);if(!target)return;
+   document.querySelectorAll('.home-step-link').forEach(item=>item.classList.toggle('active',item===button));
+   target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  });
+ });
+}
+
+buildHomeDashboard();
 fillMapSelector();fillWorldThemeSelector();renderTuneFields();renderGarage();bindShowroomInput();applyHudVisibility();applyHudScale(hudScale);el('soundEnabledToggle').checked=soundEnabled;el('soundVolumeSlider').value=String(Math.round(soundVolume*100));applyGraphicsQuality(false);attachHudDragging();setCameraMode('chase');connectServer();
 
 // ===== THREE.JS + MISTWOOD VEHICLE MODEL SYSTEM =====
