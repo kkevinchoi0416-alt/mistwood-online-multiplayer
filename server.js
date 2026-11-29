@@ -29,8 +29,9 @@ function getVehicleHitbox(player) {
   const scale = clamp(vehicle.scale, 0.75, 1.5, 1);
   const length = clamp(vehicle.collisionLength, 3.0, 8.0, 5.0) * scale;
   const width = clamp(vehicle.collisionWidth, 1.0, 3.5, 2.0) * scale;
-  // 실제 외형보다 약간 안쪽으로 잡아 바퀴만 스쳐도 충돌하는 과민 판정을 줄입니다.
-  return { halfLength: length * 0.48, halfWidth: width * 0.48 }; // 외형의 약 96% 범위로 판정합니다.
+  // 차량 데이터의 충돌 길이/너비는 바퀴와 펜더 외곽을 포함한 모델 포락선입니다.
+  // 98%를 실제 판정에 사용해 모델보다 지나치게 좁거나 넓은 충돌 상자를 피합니다.
+  return { halfLength: length * 0.49, halfWidth: width * 0.49 };
 }
 function vehicleAxes(yaw) {
   return {
@@ -76,7 +77,7 @@ const TEAM_POINTS = [12, 10, 8, 7, 6, 5, 4, 3];
 const TRACK_STEPS = 12;
 
 // 튜닝 범위는 서버에서 다시 검사해 비정상적으로 큰 값을 막습니다.
-const DEFAULT_TUNE = Object.freeze({ topSpeed: 32, acceleration: 12.5, steering: 1.55, brake: 27, grip: 1, reverse: 8, coastDrag: 0.12 });
+const DEFAULT_TUNE = Object.freeze({ topSpeed: 32, acceleration: 12.5, steering: 1.55, brake: 27, grip: 1, reverse: 8, coastDrag: 0.055 });
 function clamp(value, min, max, fallback) { const n = Number(value); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; }
 function sanitizeTune(input = {}) {
   return {
@@ -86,7 +87,7 @@ function sanitizeTune(input = {}) {
     brake: clamp(input.brake, 18, 36, DEFAULT_TUNE.brake),
     grip: clamp(input.grip, 0.75, 1.3, DEFAULT_TUNE.grip),
     reverse: clamp(input.reverse, 4, 12, DEFAULT_TUNE.reverse),
-    coastDrag: clamp(input.coastDrag, 0.04, 0.40, DEFAULT_TUNE.coastDrag)
+    coastDrag: clamp(input.coastDrag, 0.015, 0.30, DEFAULT_TUNE.coastDrag)
   };
 }
 
@@ -238,7 +239,7 @@ function roomPlayers(room) {
     teamPoints: room.modeId === 'team_championship' && room.started ? pointsForPosition(positions.get(p.id) || 0) : 0,
     host: p.id === room.hostId, ready: p.id === room.hostId ? true : !!p.ready,
     x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, surface: p.surface || 'road',
-    controls: { ...(p.controls || {}) },
+    controls: { ...(p.controls || {}) }, steerInput: Number(p.steerInput) || 0,
     boostRemaining: Math.max(0, p.boostUntil - Date.now()) / 1000,
     abilityCooldown: Math.max(0, p.abilityReadyAt - Date.now()) / 1000,
     boostsRemaining: Math.max(0, 5 - (p.boostsUsed || 0)),
@@ -279,6 +280,7 @@ function spawnPlayer(player, index, count, now, track) {
   player.z = a.z - tz * row * 8 + nz * lane;
   player.yaw = Math.atan2(-tx, -tz); // 차량 앞(-Z)을 트랙 진행 방향에 맞춥니다.
   player.speed = 0;
+  player.steerInput = 0;
   player.surface = 'road';
   player.controls = { forward: false, reverse: false, left: false, right: false, brake: false };
   player.drafting = false;
@@ -350,7 +352,7 @@ function finishRace(room, now) {
   if (!room.race || room.race.status !== 'running') return;
   room.race.status = 'finished';
   room.race.finishedAt = now;
-  for (const p of room.players.values()) { p.controls = { forward:false, reverse:false, left:false, right:false, brake:false }; p.speed = 0; p.drafting = false; p.ready = p.id === room.hostId; }
+  for (const p of room.players.values()) { p.controls = { forward:false, reverse:false, left:false, right:false, brake:false }; p.speed = 0; p.steerInput = 0; p.drafting = false; p.ready = p.id === room.hostId; }
   const ordered = raceStandings(room);
   const isTeamMode = room.race.modeId === 'team_championship';
   const teamTotals = {
@@ -761,7 +763,7 @@ function handleConnection(ws) {
       ws.room.started = false;
       ws.room.race = null;
       for (const p of ws.room.players.values()) {
-        p.speed = 0; p.drafting = false;
+        p.speed = 0; p.steerInput = 0; p.drafting = false;
         p.ready = p.id === ws.room.hostId; // 재경기는 모두 다시 준비해야 합니다.
         p.controls = { forward: false, reverse: false, left: false, right: false, brake: false };
       }
@@ -801,7 +803,7 @@ function handleConnection(ws) {
 function makePlayer(ws, name, vehicleId, tuneInput) {
   return {
     id: crypto.randomUUID(), ws, name, vehicleId, tune: sanitizeTune(tuneInput), drafting: false,
-    x: 0, z: 0, yaw: -Math.PI / 2, speed: 0,
+    x: 0, z: 0, yaw: -Math.PI / 2, speed: 0, steerInput: 0,
     controls: { forward: false, reverse: false, left: false, right: false, brake: false },
     ready: false,
     boostUntil: 0, abilityReadyAt: 0, boostsUsed: 0, raceProgress: 0, lastTrackDistance: 0, collisions: 0, penaltyMs: 0, collisionReadyAt: 0, finished: false, finishTimeMs: null, lapStartedAt: 0, lapTimes: []
@@ -928,11 +930,14 @@ setInterval(() => {
       const c = p.controls;
       const tune = room.tune || p.tune || DEFAULT_TUNE;
       p.tune = tune; // 방 안의 모든 차량은 방장이 확정한 동일 튜닝값을 사용합니다.
+      const vehicle = VEHICLE_MAP.get(p.vehicleId) || VEHICLES[0];
+      const vehicleScale = clamp(vehicle.scale, 0.75, 1.5, 1);
       const boosting = now < p.boostUntil;
       const surface = p.surface || 'road';
-      // 잔디·흙 감속을 완만하게 해 실수 후에도 레이스에 복귀할 수 있게 합니다.
-      const surfaceGrip = surface === 'grass' ? 0.90 : surface === 'dirt' ? 0.80 : 1;
+      // 구동력과 노면 저항은 기존 게임 밸런스를 유지합니다.
       const surfacePower = surface === 'grass' ? 0.92 : surface === 'dirt' ? 0.82 : 1;
+      // 코너링 접지력은 노면마다 현실적으로 차등 적용합니다.
+      const surfaceLateralGrip = surface === 'grass' ? 0.70 : surface === 'dirt' ? 0.52 : 1.0;
       const drafting = !boosting && isInSlipstream(p, room);
       p.drafting = drafting;
       const draftTopSpeed = drafting ? 1.025 : 1;
@@ -949,13 +954,32 @@ setInterval(() => {
       if (c.brake) p.speed = p.speed > 0 ? Math.max(0, p.speed - brake * 1.45 * dt) : Math.min(0, p.speed + brake * 1.45 * dt);
       if (!c.forward && !c.reverse && !c.brake) p.speed *= Math.exp(-tune.coastDrag * dt);
       if (Math.abs(p.speed) < 0.025 && !c.forward && !c.reverse) p.speed = 0;
-      const speedRatio = Math.min(1, Math.abs(p.speed) / Math.max(1, tune.topSpeed));
-      // Grip(접지력)이 높을수록 같은 조향 입력이 조금 더 안정적으로 적용됩니다.
-      const steerRate = tune.steering * 0.30 * (0.23 + speedRatio * 0.77) * (0.78 + tune.grip * 0.22) * surfaceGrip;
-      const direction = p.speed >= 0 ? 1 : -1;
-      if (c.left) p.yaw += steerRate * direction * dt;
-      if (c.right) p.yaw -= steerRate * direction * dt;
-      if (c.left || c.right) p.speed *= Math.exp(-(0.035 / tune.grip / surfaceGrip) * dt);
+
+      // 자전거 모델 기반 코너링: 속도가 높아질수록 같은 조향각에 필요한 횡가속도가 v²/r에 따라 커집니다.
+      // 타이어가 낼 수 있는 최대 횡가속도를 넘으면 회전률을 제한해 언더스티어가 발생합니다.
+      const steeringCommand = (c.left ? 1 : 0) - (c.right ? 1 : 0);
+      const steeringBlend = 1 - Math.exp(-dt * 10.5);
+      p.steerInput = (Number(p.steerInput) || 0) + (steeringCommand - (Number(p.steerInput) || 0)) * steeringBlend;
+      const wheelBase = clamp(vehicle.wheelbase, 2.35, 4.8, 3.0) * vehicleScale;
+      const maxSteerAngle = clamp(vehicle.maxSteerAngle, 0.28, 0.58, 0.46);
+      const steeringRatio = clamp(tune.steering / DEFAULT_TUNE.steering, 0.60, 1.45, 1);
+      const roadWheelAngle = p.steerInput * maxSteerAngle * steeringRatio;
+      const requestedYawRate = (p.speed / wheelBase) * Math.tan(roadWheelAngle);
+      const tireGrip = clamp(vehicle.tireGrip, 0.82, 1.18, 1.0);
+      const availableLateralAccel = 9.81 * tireGrip * tune.grip * surfaceLateralGrip * 0.98;
+      const speedForGrip = Math.max(Math.abs(p.speed), 2.5);
+      const maxYawRate = availableLateralAccel / speedForGrip;
+      const actualYawRate = clamp(requestedYawRate, -maxYawRate, maxYawRate, 0);
+      p.yaw += actualYawRate * dt;
+
+      // 접지 한계를 넘으면 앞 타이어가 코너 바깥으로 밀립니다.
+      // 페널티는 점진적으로 적용해 조작이 갑자기 끊기는 느낌을 줄입니다.
+      const requestedLateralAccel = Math.abs(p.speed * requestedYawRate);
+      const gripDemand = requestedLateralAccel / Math.max(0.1, availableLateralAccel);
+      if (gripDemand > 0.82 && Math.abs(p.speed) > 2.5) {
+        const scrub = Math.min(0.22, 0.025 + (gripDemand - 0.82) * 0.045);
+        p.speed *= Math.exp(-scrub * dt);
+      }
       // The vehicle model faces local -Z, so the physics vector must use -sin(yaw).
       p.x -= Math.sin(p.yaw) * p.speed * dt;
       p.z -= Math.cos(p.yaw) * p.speed * dt;

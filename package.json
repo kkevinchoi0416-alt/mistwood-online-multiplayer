@@ -1,8 +1,8 @@
 {
   "name": "apex-grid-racing",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "private": true,
-  "description": "APEX GRID RACING: online circuit racing with Grand Prix, Time Attack and Team Championship modes",
+  "description": "APEX GRID RACING: server-authoritative tire grip and understeer physics, refined vehicles and recalibrated collision envelopes",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
