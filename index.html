@@ -2282,8 +2282,20 @@ try{
           add(new RoundedBoxGeometry(0.15,0.105,0.23,5,0.045),bodyMat,side*(bodyWidth/2+0.10),1.25,z-0.035,0,side*0.10,0);
           add(new RoundedBoxGeometry(0.08,0.018,0.13,3,0.008),lampMat,side*(bodyWidth/2+0.182),1.25,z-0.035,0,side*0.10,0);
         };
-        const addFrontLed = (x,y,z,w=0.46) => add(new RoundedBoxGeometry(w,0.075,0.12,4,0.035),lampMat,x,y,z,0,Math.sign(x)*-0.12,0);
-        const addRearLed = (x,y,z,w=0.52) => add(new RoundedBoxGeometry(w,0.075,0.10,4,0.035),rearMat,x,y,z,0,Math.sign(x)*0.10,0);
+        // 헤드램프는 각 차종의 보닛 상단과 전면 끝에 맞춰 부착합니다.
+        // 둥근 에어로 차체인 Model 3는 측면 곡률에 맞춰 별도 위치를 사용합니다.
+        const hoodCenterY = ({tesla3:.82,ioniq6:.82,ev6:.88,taycan:.78,supra:.76,speedster:.73,teslaRoadster:.72,adminPolice:.82,toyotaPriusHybrid:.82,jeepWrangler:.95,mazdaMx5:.72,subaruWRX:.80,bmwM4:.78,nissanGtr:.79,corvetteC8:.72,mustangDarkHorse:.80,vipRevuelto:.70,grandeur:.78})[vehicle.id] ?? .82;
+        const hoodTopY = hoodCenterY + bodyHeight*.5 - .055;
+        const addFrontLed = (x,y,z,w=0.46) => {
+          const lampY=Math.min(y,hoodTopY);
+          const lampZ=vehicle.id==='tesla3' ? -1.88 : (-bodyLength*.5-.025);
+          return add(new RoundedBoxGeometry(w,0.075,0.12,4,0.035),lampMat,x,lampY,lampZ,0,Math.sign(x)*-0.12,0);
+        };
+        const addRearLed = (x,y,z,w=0.52) => {
+          const lampY=Math.min(y,hoodTopY);
+          const lampZ=bodyLength*.5+.02;
+          return add(new RoundedBoxGeometry(w,0.075,0.10,4,0.035),rearMat,x,lampY,lampZ,0,Math.sign(x)*0.10,0);
+        };
 
         if (vehicle.id === 'tesla3') {
           // Model 3: 막힌 듯 매끈한 노즈, 얇고 사선인 헤드램프, 파노라마 루프.
@@ -2307,12 +2319,12 @@ try{
           add(new RoundedBoxGeometry(1.55,0.10,0.36,4,0.05),bodyMat,0,1.02,-2.17);
           // 앞 픽셀 조명을 작은 사각 LED 여러 개로 표현합니다.
           for (const side of [-1,1]) for (let i=0;i<4;i++) {
-            add(new THREE.BoxGeometry(0.13,0.085,0.06),lampMat,side*(0.48+i*0.105),1.02,-2.48);
+            add(new THREE.BoxGeometry(0.12,0.075,0.055),lampMat,side*(0.40+i*0.10),1.02,-2.31);
           }
           add(new RoundedBoxGeometry(1.78,0.08,0.08,4,0.03),darkMat,0,0.56,-2.44);
           // 뒤쪽 픽셀 스트립과 낮은 덕테일.
           add(new RoundedBoxGeometry(1.84,0.08,0.20,4,0.03),bodyMat,0,0.98,2.24);
-          for (let i=0;i<8;i++) add(new THREE.BoxGeometry(0.12,0.075,0.055),rearMat,-0.50+i*0.145,1.08,2.48);
+          for (let i=0;i<8;i++) add(new THREE.BoxGeometry(0.12,0.065,0.045),rearMat,-0.50+i*0.145,0.99,2.34);
           for (const side of [-1,1]) {
             addSidePanel(side,glassMat,1.22,0.36,1.45,0.38);
             addSidePanel(side,trimMat,0.98,0.82,0.38,0.045,0.035);
@@ -2324,7 +2336,7 @@ try{
           add(new RoundedBoxGeometry(1.66,0.105,2.24,5,0.05),darkMat,0,2.08,0.18);
           add(new RoundedBoxGeometry(1.86,0.15,1.26,4,0.08),bodyMat,0,1.14,1.72);
           add(new RoundedBoxGeometry(1.76,0.12,1.20,4,0.05),darkMat,0,0.50,-1.92);
-          add(new RoundedBoxGeometry(1.65,0.12,0.08,4,0.03),lampMat,0,1.20,-2.44);
+          add(new RoundedBoxGeometry(1.65,0.10,0.07,4,0.025),lampMat,0,1.17,-2.40);
           add(new RoundedBoxGeometry(1.86,0.095,0.09,4,0.03),rearMat,0,1.19,2.43);
           // EV6의 뒷 램프 끝을 바깥쪽으로 올려 감싸는 모양으로 배치합니다.
           for (const side of [-1,1]) {
@@ -2702,42 +2714,6 @@ try{
         if(['supra','bmwM4','nissanGtr','corvetteC8','mustangDarkHorse','subaruWRX'].includes(vehicle.id)){
           add(new RoundedBoxGeometry(bodyWidth*.58,.075,.18,5,.035),carbonMat,0,1.10,rearEdge-.18);
           for(const side of [-1,1]) add(new RoundedBoxGeometry(.055,.20,.065,3,.018),satinMat,side*bodyWidth*.27,1.00,rearEdge-.22);
-        }
-      }
-
-      // 실차형 유리 디테일: 차종별 캐빈 비율에 맞춘 전면/후면 유리와 얇은 블랙 가스켓.
-      // 오픈톱 모델은 별도 프로필을 생략해 기존 개방형 콕핏을 유지합니다.
-      if (!isHeavy && !isMotorcycle && !isTank && !isHelicopter && !isExcavator && !isFireTruck && !isCrusher && !isPolice) {
-        const windshieldProfiles = {
-          grandeur: {w:1.42,h:.38,y:1.30,frontZ:-1.00,rearZ:1.08,tilt:.38},
-          tesla3: {w:1.34,h:.36,y:1.29,frontZ:-1.16,rearZ:1.24,tilt:.34},
-          ioniq6: {w:1.38,h:.34,y:1.26,frontZ:-1.18,rearZ:1.70,tilt:.30},
-          ev6: {w:1.44,h:.45,y:1.55,frontZ:-.98,rearZ:1.40,tilt:.22},
-          taycan: {w:1.38,h:.36,y:1.30,frontZ:-.82,rearZ:1.17,tilt:.42},
-          supra: {w:1.22,h:.32,y:1.22,frontZ:-.54,rearZ:1.02,tilt:.48},
-          speedster: {w:1.02,h:.26,y:1.10,frontZ:-.60,rearZ:.82,tilt:.48},
-          toyotaPriusHybrid: {w:1.32,h:.42,y:1.43,frontZ:-.82,rearZ:1.47,tilt:.48},
-          jeepWrangler: {w:1.48,h:.50,y:1.67,frontZ:-.60,rearZ:1.32,tilt:.08},
-          bmwM4: {w:1.36,h:.40,y:1.31,frontZ:-.82,rearZ:1.04,tilt:.43},
-          nissanGtr: {w:1.40,h:.40,y:1.30,frontZ:-.60,rearZ:1.20,tilt:.48},
-          corvetteC8: {w:1.28,h:.34,y:1.20,frontZ:-.38,rearZ:1.20,tilt:.50},
-          mustangDarkHorse: {w:1.40,h:.42,y:1.34,frontZ:-.72,rearZ:1.08,tilt:.42},
-          subaruWRX: {w:1.36,h:.42,y:1.34,frontZ:-.80,rearZ:1.20,tilt:.42},
-          mazdaMx5: {w:1.12,h:.34,y:1.20,frontZ:-.24,rearZ:null,tilt:.55}
-        };
-        const glassProfile = windshieldProfiles[vehicle.id];
-        if (glassProfile) {
-          const glassGasketMat = new THREE.MeshStandardMaterial({color:0x10191d,metalness:.35,roughness:.48});
-          const windshieldMat = new THREE.MeshPhysicalMaterial({color:0x294552,metalness:.12,roughness:.12,clearcoat:1,clearcoatRoughness:.045,transparent:true,opacity:.90,depthWrite:false});
-          const addGlassPanel = (z,angle,isFront) => {
-            add(new RoundedBoxGeometry(glassProfile.w+.075,glassProfile.h+.065,.050,5,.018),glassGasketMat,0,glassProfile.y,z,angle,0,0);
-            add(new RoundedBoxGeometry(glassProfile.w,glassProfile.h,.022,5,.009),windshieldMat,0,glassProfile.y,z+(isFront?-.030:.030),angle,0,0);
-          };
-          addGlassPanel(glassProfile.frontZ,glassProfile.tilt,true);
-          if (glassProfile.rearZ!==null) addGlassPanel(glassProfile.rearZ,-glassProfile.tilt,false);
-          for (const side of [-1,1]) {
-            add(new RoundedBoxGeometry(glassProfile.w*.25,.016,.018,2,.005),glassGasketMat,side*glassProfile.w*.19,glassProfile.y-glassProfile.h*.31,glassProfile.frontZ-glassProfile.h*.13,glassProfile.tilt,0,0);
-          }
         }
       }
 
