@@ -3585,7 +3585,7 @@ function syncPlayerVisuals(players,snap=false){
    if(localRoot.userData.label)localRoot.userData.label.visible=false;
    if(localRoot.userData.vehicleId!==p.vehicleId){updateVehicleOnRoot(localRoot,p.vehicleId);localRoot.userData.vehicleId=p.vehicleId;}
    const sample=pushVisualSnapshot(localSnapshotBuffer,p,snap||firstLocal);
-   if(snap||firstLocal){localRoot.position.set(sample.x,0,sample.z);localRoot.rotation.y=sample.yaw;cameraFollowYaw=sample.yaw;cameraLookTarget=null;cameraPoseInitialized=false;if(cameraPositionVelocity)cameraPositionVelocity.set(0,0,0);if(cameraLookVelocity)cameraLookVelocity.set(0,0,0);}
+   if(snap||firstLocal){localRoot.position.set(sample.x,0,sample.z);localRoot.rotation.y=sample.yaw;cameraFollowYaw=sample.yaw;cameraLookTarget=null;cameraPoseInitialized=false;}
    updatePlayerBoostVisual(localRoot,p);
    localRoot.userData.currentControls=p.controls?{...p.controls}:{};
    localRoot.userData.steerInput=Number(p.steerInput)||0;
