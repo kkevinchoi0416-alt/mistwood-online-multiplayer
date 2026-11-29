@@ -2275,38 +2275,49 @@ try{
           const mesh=add(new THREE.SphereGeometry(1,28,18),material,x,y,z);
           mesh.scale.set(sx,sy,sz); return mesh;
         };
-        const addSidePanel = (side, material, y, z, width, height, depth=0.055) =>
-          add(new RoundedBoxGeometry(depth,height,width,3,0.025),material,side*(bodyWidth/2+0.035),y,z);
+        // 유리창은 차체 바깥 폭이 아니라 실제 캐빈 폭에 맞춰 고정합니다.
+        const cabinHalfWidths = {tesla3:.82,ioniq6:.80,ev6:.89,taycan:.85,supra:.78,speedster:.63,toyotaPriusHybrid:.77,jeepWrangler:.86,bmwM4:.77,nissanGtr:.85,corvetteC8:.75,mustangDarkHorse:.86,subaruWRX:.85};
+        const cabinHalfWidth = cabinHalfWidths[vehicle.id] ?? bodyWidth*.46;
+        const addSidePanel = (side, material, y, z, width, height, depth=0.055) => {
+          const panelHalfWidth = material===glassMat ? cabinHalfWidth : bodyWidth/2;
+          const panelX = panelHalfWidth + depth/2 - .012;
+          return add(new RoundedBoxGeometry(depth,height,width,3,0.025),material,side*panelX,y,z);
+        };
+        const mirrorMountX = Math.min(bodyWidth/2-.015,cabinHalfWidth+.035);
         const addMirror = (side, z=-0.72) => {
-          add(new THREE.CylinderGeometry(0.032,0.040,0.20,10),darkMat,side*(bodyWidth/2+0.045),1.17,z,0,0,side*0.42);
-          add(new RoundedBoxGeometry(0.15,0.105,0.23,5,0.045),bodyMat,side*(bodyWidth/2+0.10),1.25,z-0.035,0,side*0.10,0);
-          add(new RoundedBoxGeometry(0.08,0.018,0.13,3,0.008),lampMat,side*(bodyWidth/2+0.182),1.25,z-0.035,0,side*0.10,0);
+          add(new THREE.CylinderGeometry(0.032,0.040,0.20,10),darkMat,side*(mirrorMountX+.025),1.17,z,0,0,side*0.42);
+          add(new RoundedBoxGeometry(0.15,0.105,0.23,5,0.045),bodyMat,side*(mirrorMountX+.075),1.25,z-0.035,0,side*0.10,0);
+          add(new RoundedBoxGeometry(0.08,0.018,0.13,3,0.008),lampMat,side*(mirrorMountX+.14),1.25,z-0.035,0,side*0.10,0);
         };
         // 헤드램프는 각 차종의 보닛 상단과 전면 끝에 맞춰 부착합니다.
         // 둥근 에어로 차체인 Model 3는 측면 곡률에 맞춰 별도 위치를 사용합니다.
         const hoodCenterY = ({tesla3:.82,ioniq6:.82,ev6:.88,taycan:.78,supra:.76,speedster:.73,teslaRoadster:.72,adminPolice:.82,toyotaPriusHybrid:.82,jeepWrangler:.95,mazdaMx5:.72,subaruWRX:.80,bmwM4:.78,nissanGtr:.79,corvetteC8:.72,mustangDarkHorse:.80,vipRevuelto:.70,grandeur:.78})[vehicle.id] ?? .82;
         const hoodTopY = hoodCenterY + bodyHeight*.5 - .055;
         const addFrontLed = (x,y,z,w=0.46) => {
-          const lampY=Math.min(y,hoodTopY);
-          const lampZ=vehicle.id==='tesla3' ? -1.88 : (-bodyLength*.5-.025);
-          return add(new RoundedBoxGeometry(w,0.075,0.12,4,0.035),lampMat,x,lampY,lampZ,0,Math.sign(x)*-0.12,0);
+          const isRoundedTesla=vehicle.id==='tesla3';
+          const lampY=isRoundedTesla ? Math.min(y,.84) : Math.min(y,hoodTopY);
+          const lampX=isRoundedTesla ? x*.66 : x;
+          const lampWidth=isRoundedTesla ? w*.68 : w;
+          const lampZ=isRoundedTesla ? -2.01 : (-bodyLength*.5-.025);
+          return add(new RoundedBoxGeometry(lampWidth,0.075,0.12,4,0.035),lampMat,lampX,lampY,lampZ,0,Math.sign(lampX)*-0.12,0);
         };
         const addRearLed = (x,y,z,w=0.52) => {
-          const lampY=Math.min(y,hoodTopY);
-          const lampZ=bodyLength*.5+.02;
-          return add(new RoundedBoxGeometry(w,0.075,0.10,4,0.035),rearMat,x,lampY,lampZ,0,Math.sign(x)*0.10,0);
+          const isRoundedTesla=vehicle.id==='tesla3';
+          const lampY=isRoundedTesla ? .84 : Math.min(y,hoodTopY);
+          const lampX=isRoundedTesla ? x*.60 : x;
+          const lampWidth=isRoundedTesla ? w*.65 : w;
+          const lampZ=isRoundedTesla ? 2.10 : (bodyLength*.5+.02);
+          return add(new RoundedBoxGeometry(lampWidth,0.075,0.10,4,0.035),rearMat,lampX,lampY,lampZ,0,Math.sign(lampX)*0.10,0);
         };
 
         if (vehicle.id === 'tesla3') {
           // Model 3: 막힌 듯 매끈한 노즈, 얇고 사선인 헤드램프, 파노라마 루프.
           const canopy=addEllipsoid(0.82,0.43,1.62,glassMat,0,1.26,0.05);
           const roof=addEllipsoid(0.73,0.105,1.25,darkMat,0,1.60,0.10);
-          add(new RoundedBoxGeometry(1.62,0.09,0.18,4,0.035),darkMat,0,0.55,-2.40);
+          add(new RoundedBoxGeometry(1.30,0.09,0.12,4,0.03),darkMat,0,0.62,-1.96);
           addFrontLed(-0.69,1.02,-2.42,0.54); addFrontLed(0.69,1.02,-2.42,0.54);
-          add(new RoundedBoxGeometry(1.05,0.12,0.08,4,0.03),darkMat,0,0.60,-2.43);
-          add(new RoundedBoxGeometry(1.74,0.07,0.08,4,0.03),darkMat,0,0.91,2.43);
+          add(new RoundedBoxGeometry(0.70,0.10,0.06,4,0.02),darkMat,0,0.67,-2.00);
           addRearLed(-0.66,1.03,2.44,0.45); addRearLed(0.66,1.03,2.44,0.45);
-          add(new RoundedBoxGeometry(1.50,0.045,0.04,3,0.018),rearMat,0,1.03,2.47);
           for (const side of [-1,1]) {
             addSidePanel(side,glassMat,1.30,0.08,1.42,0.40);
             addSidePanel(side,darkMat,1.08,0.62,0.46,0.035,0.035); // 매립형 손잡이
