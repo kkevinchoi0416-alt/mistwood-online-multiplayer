@@ -553,7 +553,7 @@ function handleConnection(ws) {
       const mapId = TRACK_MAP.has(String(msg.mapId || '')) ? String(msg.mapId) : DEFAULT_MAP_ID;
       const room = {
         code, name: sanitizeRoomName(msg.roomName, name),
-        hostId: player.id, started: false, mapId, themeId: VALID_WORLD_THEMES.has(String(msg.themeId || '')) ? String(msg.themeId) : 'forest', tune: sharedTune,
+        hostId: player.id, started: false, mapId, themeId: VALID_WORLD_THEMES.has(String(msg.themeId || '')) ? String(msg.themeId) : 'forest', lapsToWin: 3, tune: sharedTune,
         players: new Map(), spectators: new Map(), createdAt: Date.now()
       };
       room.players.set(player.id, player);
@@ -636,6 +636,17 @@ function handleConnection(ws) {
       const themeId = String(msg.themeId || '');
       if (!VALID_WORLD_THEMES.has(themeId)) return sendError(ws, '존재하지 않는 월드 테마입니다.');
       ws.room.themeId = themeId;
+      sendRoomState(ws.room);
+      return;
+    }
+
+    if (msg.type === 'set-laps') {
+      if (!ws.player || !ws.room) return sendError(ws, '먼저 온라인 방에 참가해 주세요.');
+      if (ws.room.started) return sendError(ws, '레이스 중에는 랩 수를 바꿀 수 없습니다.');
+      if (ws.room.hostId !== ws.player.id) return sendError(ws, '방장만 랩 수를 변경할 수 있습니다.');
+      const requestedLaps = Number(msg.lapsToWin);
+      if (!Number.isFinite(requestedLaps)) return sendError(ws, '올바른 랩 수를 선택해 주세요.');
+      ws.room.lapsToWin = Math.max(1, Math.min(20, Math.round(requestedLaps)));
       sendRoomState(ws.room);
       return;
     }
