@@ -66,10 +66,17 @@ const TRACKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tracks.json'), 'utf8'
 const TRACK_MAP = new Map(TRACKS.map(t => [t.id, t]));
 const DEFAULT_MAP_ID = TRACKS[0].id;
 const VALID_WORLD_THEMES = new Set(['forest','desert','alpine','coast']);
+const GAME_MODES = Object.freeze({
+  grand_prix: { label: '그랑프리' },
+  time_attack: { label: '타임 어택' },
+  team_championship: { label: '팀 챔피언십' }
+});
+const VALID_GAME_MODES = new Set(Object.keys(GAME_MODES));
+const TEAM_POINTS = [12, 10, 8, 7, 6, 5, 4, 3];
 const TRACK_STEPS = 12;
 
 // 튜닝 범위는 서버에서 다시 검사해 비정상적으로 큰 값을 막습니다.
-const DEFAULT_TUNE = Object.freeze({ topSpeed: 32, acceleration: 12.5, steering: 1.55, brake: 27, grip: 1, reverse: 8, coastDrag: 0.62 });
+const DEFAULT_TUNE = Object.freeze({ topSpeed: 32, acceleration: 12.5, steering: 1.55, brake: 27, grip: 1, reverse: 8, coastDrag: 0.12 });
 function clamp(value, min, max, fallback) { const n = Number(value); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; }
 function sanitizeTune(input = {}) {
   return {
@@ -79,7 +86,7 @@ function sanitizeTune(input = {}) {
     brake: clamp(input.brake, 18, 36, DEFAULT_TUNE.brake),
     grip: clamp(input.grip, 0.75, 1.3, DEFAULT_TUNE.grip),
     reverse: clamp(input.reverse, 4, 12, DEFAULT_TUNE.reverse),
-    coastDrag: clamp(input.coastDrag, 0.3, 0.95, DEFAULT_TUNE.coastDrag)
+    coastDrag: clamp(input.coastDrag, 0.04, 0.40, DEFAULT_TUNE.coastDrag)
   };
 }
 
@@ -169,6 +176,8 @@ function publicRoomList() {
         mapId: room.mapId,
         mapName: track.name,
         themeId: room.themeId || 'forest',
+        modeId: VALID_GAME_MODES.has(room.modeId) ? room.modeId : 'grand_prix',
+        modeLabel: GAME_MODES[room.modeId]?.label || GAME_MODES.grand_prix.label,
         players: room.players.size,
         spectators: room.spectators?.size || 0,
         maxPlayers: MAX_PLAYERS,
@@ -189,8 +198,33 @@ function makeRoomCode() {
   } while (rooms.has(code));
   return code;
 }
+function rebalanceTeams(room) {
+  // 대기실에서는 입장 순서대로 RED / BLUE를 번갈아 배정해 인원을 균형 있게 맞춥니다.
+  if (!room || room.started) return;
+  let index = 0;
+  for (const player of room.players.values()) {
+    player.teamId = index % 2 === 0 ? 'red' : 'blue';
+    index++;
+  }
+}
+function pointsForPosition(position) { return TEAM_POINTS[position - 1] || 0; }
+function bestLapOf(player) {
+  const times = (player.lapTimes || []).filter(value => Number.isFinite(Number(value)) && Number(value) > 0);
+  return times.length ? Math.min(...times) : Infinity;
+}
 function raceStandings(room) {
-  return [...room.players.values()].sort((a, b) => {
+  const players = [...room.players.values()];
+  if ((room.race?.modeId || room.modeId) === 'time_attack') {
+    // 타임 어택은 완주 순서가 아니라 가장 빠른 유효 랩타임으로 순위를 정합니다.
+    return players.sort((a, b) => {
+      const aBest = bestLapOf(a), bBest = bestLapOf(b);
+      if (Number.isFinite(aBest) !== Number.isFinite(bBest)) return Number.isFinite(aBest) ? -1 : 1;
+      if (Number.isFinite(aBest) && Math.abs(aBest - bBest) > 0.5) return aBest - bBest;
+      if (a.finished !== b.finished) return a.finished ? -1 : 1;
+      return b.raceProgress - a.raceProgress;
+    });
+  }
+  return players.sort((a, b) => {
     if (a.finished !== b.finished) return a.finished ? -1 : 1;
     if (a.finished && b.finished) return (a.finishTimeMs + a.penaltyMs) - (b.finishTimeMs + b.penaltyMs);
     return b.raceProgress - a.raceProgress;
@@ -200,6 +234,8 @@ function roomPlayers(room) {
   const positions = new Map(raceStandings(room).map((p, i) => [p.id, i + 1]));
   return [...room.players.values()].map(p => ({
     id: p.id, name: p.name, vehicleId: p.vehicleId,
+    teamId: room.modeId === 'team_championship' ? (p.teamId || 'red') : null,
+    teamPoints: room.modeId === 'team_championship' && room.started ? pointsForPosition(positions.get(p.id) || 0) : 0,
     host: p.id === room.hostId, ready: p.id === room.hostId ? true : !!p.ready,
     x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, surface: p.surface || 'road',
     controls: { ...(p.controls || {}) },
@@ -222,7 +258,7 @@ function roomPlayers(room) {
 function sendRoomState(room) {
   const payload = {
     type: 'room-state', roomCode: room.code, roomName: room.name, hostId: room.hostId,
-    started: room.started, mapId: room.mapId || DEFAULT_MAP_ID, themeId: room.themeId || 'forest', lapsToWin: room.lapsToWin || 3, race: room.race || null,
+    started: room.started, mapId: room.mapId || DEFAULT_MAP_ID, themeId: room.themeId || 'forest', modeId: VALID_GAME_MODES.has(room.modeId) ? room.modeId : 'grand_prix', lapsToWin: room.lapsToWin || 3, race: room.race || null,
     players: roomPlayers(room), spectators: [...(room.spectators?.values() || [])].map(s => ({ id: s.id, name: s.name })),
     spectatorCount: room.spectators?.size || 0,
     tune: room.tune || DEFAULT_TUNE, maxPlayers: MAX_PLAYERS, maxSpectators: MAX_SPECTATORS, serverTime: Date.now()
@@ -270,6 +306,7 @@ function canUseBoost(player, now) {
 // 앞차 바로 뒤에서 일정한 간격을 유지하면 약한 슬립스트림 보너스를 받습니다.
 // 가속만 8%, 최고속도는 2.5%만 올리고 부스트와 중복되지 않게 합니다.
 function isInSlipstream(player, room) {
+  if (room.modeId === 'time_attack') return false; // 타임 어택은 드래프트 없이 개인 랩 기록으로 경쟁합니다.
   if (player.speed < 6 || player.surface !== 'road') return false;
   const axes = vehicleAxes(player.yaw);
   for (const other of room.players.values()) {
@@ -296,7 +333,7 @@ function startRace(room, now, requestedLaps) {
   room.race = {
     status: 'countdown', countdownEndsAt: now + 3000, startedAt: null,
     firstFinisherId: null, finishWindowEndsAt: null,
-    lapsToWin: laps, trackLength: track.length, results: null
+    lapsToWin: laps, modeId: VALID_GAME_MODES.has(room.modeId) ? room.modeId : 'grand_prix', trackLength: track.length, results: null, teamResults: null
   };
   const players = [...room.players.values()];
   players.forEach((p, i) => spawnPlayer(p, i, players.length, now + 3000, track));
@@ -315,21 +352,41 @@ function finishRace(room, now) {
   room.race.finishedAt = now;
   for (const p of room.players.values()) { p.controls = { forward:false, reverse:false, left:false, right:false, brake:false }; p.speed = 0; p.drafting = false; p.ready = p.id === room.hostId; }
   const ordered = raceStandings(room);
+  const isTeamMode = room.race.modeId === 'team_championship';
+  const teamTotals = {
+    red: { teamId: 'red', name: 'RED TEAM', points: 0, members: 0 },
+    blue: { teamId: 'blue', name: 'BLUE TEAM', points: 0, members: 0 }
+  };
   const results = ordered.map((p, i) => {
     const completedLaps = Math.min(room.race.lapsToWin || 3, Math.floor((p.raceProgress || 0) / (room.race.trackLength || 1)));
     const finished = !!p.finished;
     const elapsedMs = finished && Number.isFinite(p.finishTimeMs) ? p.finishTimeMs : now - room.race.startedAt;
+    const teamId = p.teamId === 'blue' ? 'blue' : 'red';
+    const teamPoints = isTeamMode ? pointsForPosition(i + 1) : 0;
+    if (isTeamMode) {
+      teamTotals[teamId].points += teamPoints;
+      teamTotals[teamId].members++;
+    }
+    const bestLapMs = Number.isFinite(bestLapOf(p)) ? bestLapOf(p) : null;
     return {
       id: p.id, rank: i + 1, name: p.name,
       vehicleName: (VEHICLE_MAP.get(p.vehicleId) || VEHICLES[0]).short,
+      teamId: isTeamMode ? teamId : null,
+      teamPoints,
       completedLaps, finished, elapsedMs,
       penaltyMs: p.penaltyMs || 0,
       finalTimeMs: elapsedMs + (p.penaltyMs || 0),
+      bestLapMs,
       collisions: p.collisions || 0,
       lapTimes: p.lapTimes || [],
       feedback: getRaceFeedback(i + 1, p.collisions || 0, finished)
     };
   });
+  if (isTeamMode) {
+    const teamResults = Object.values(teamTotals).sort((a, b) => b.points - a.points);
+    const tied = teamResults.length > 1 && teamResults[0].points === teamResults[1].points;
+    room.race.teamResults = teamResults.map(team => ({ ...team, outcome: tied ? 'DRAW' : team === teamResults[0] ? 'WIN' : 'LOSS' }));
+  }
   room.race.results = results;
   const payload = { type: 'race-finished', race: room.race, results };
   broadcastRoom(room, payload);
@@ -365,6 +422,7 @@ function updateRaceProgress(room, player, now, track) {
   }
 }
 function resolveCarCollisions(room, now) {
+  if (room.modeId === 'time_attack') return; // 타임 어택은 고스트 규칙: 차량끼리 충돌하지 않습니다.
   const players = [...room.players.values()].filter(p => !p.finished);
   for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
     const a = players[i], b = players[j];
@@ -553,10 +611,11 @@ function handleConnection(ws) {
       const mapId = TRACK_MAP.has(String(msg.mapId || '')) ? String(msg.mapId) : DEFAULT_MAP_ID;
       const room = {
         code, name: sanitizeRoomName(msg.roomName, name),
-        hostId: player.id, started: false, mapId, themeId: VALID_WORLD_THEMES.has(String(msg.themeId || '')) ? String(msg.themeId) : 'forest', lapsToWin: 3, tune: sharedTune,
+        hostId: player.id, started: false, mapId, themeId: VALID_WORLD_THEMES.has(String(msg.themeId || '')) ? String(msg.themeId) : 'forest', modeId: VALID_GAME_MODES.has(String(msg.modeId || '')) ? String(msg.modeId) : 'grand_prix', lapsToWin: 3, tune: sharedTune,
         players: new Map(), spectators: new Map(), createdAt: Date.now()
       };
       room.players.set(player.id, player);
+      rebalanceTeams(room);
       rooms.set(code, room);
       ws.room = room; ws.player = player;
       safeSend(ws, { type: 'room-created', roomCode: code, playerId: player.id });
@@ -575,6 +634,7 @@ function handleConnection(ws) {
       const vehicle = VEHICLE_MAP.get(String(msg.vehicleId || 'grandeur')) || VEHICLES[0];
       const player = makePlayer(ws, name, vehicle.id, room.tune || DEFAULT_TUNE);
       room.players.set(player.id, player);
+      rebalanceTeams(room);
       ws.room = room; ws.player = player;
       safeSend(ws, { type: 'room-joined', roomCode: code, playerId: player.id });
       sendRoomState(room);
@@ -640,6 +700,18 @@ function handleConnection(ws) {
       return;
     }
 
+    if (msg.type === 'select-mode') {
+      if (!ws.player || !ws.room) return sendError(ws, '먼저 온라인 방에 참가해 주세요.');
+      if (ws.room.started) return sendError(ws, '레이스 중에는 모드를 변경할 수 없습니다.');
+      if (ws.room.hostId !== ws.player.id) return sendError(ws, '방장만 경기 모드를 변경할 수 있습니다.');
+      const modeId = String(msg.modeId || '');
+      if (!VALID_GAME_MODES.has(modeId)) return sendError(ws, '존재하지 않는 경기 모드입니다.');
+      ws.room.modeId = modeId;
+      if (modeId === 'team_championship') rebalanceTeams(ws.room);
+      sendRoomState(ws.room);
+      return;
+    }
+
     if (msg.type === 'set-laps') {
       if (!ws.player || !ws.room) return sendError(ws, '먼저 온라인 방에 참가해 주세요.');
       if (ws.room.started) return sendError(ws, '레이스 중에는 랩 수를 바꿀 수 없습니다.');
@@ -667,6 +739,7 @@ function handleConnection(ws) {
       if (ws.room.race && ['countdown','running'].includes(ws.room.race.status)) return sendError(ws, '레이스가 이미 진행 중입니다.');
       const notReady = [...ws.room.players.values()].filter(p => p.id !== ws.room.hostId && !p.ready);
       if (notReady.length) return sendError(ws, `아직 준비하지 않은 참가자: ${notReady.map(p => p.name).join(', ')}`);
+      if (ws.room.modeId === 'team_championship' && ws.room.players.size < 2) return sendError(ws, '팀 챔피언십은 최소 2명의 레이서가 필요합니다.');
       ws.room.lapsToWin = Math.max(1, Math.min(20, Math.round(Number(msg.lapsToWin) || 3)));
       startRace(ws.room, Date.now(), ws.room.lapsToWin);
       sendRoomState(ws.room);
@@ -774,6 +847,7 @@ function leaveRoom(ws) {
     closeEmptyRoom(room, '레이서가 모두 나가 방이 종료되었습니다.');
     return;
   }
+  if (!room.started && room.modeId === 'team_championship') rebalanceTeams(room);
   if (room.hostId === player.id) {
     room.hostId = room.players.keys().next().value;
     const newHost = room.players.get(room.hostId);
@@ -812,6 +886,7 @@ function sweepStaleRoomMembers() {
       else closeEmptyRoom(room);
       continue;
     }
+    if (changed && !room.started && room.modeId === 'team_championship') rebalanceTeams(room);
     if (!room.players.has(room.hostId)) {
       room.hostId = room.players.keys().next().value;
       const nextHost = room.players.get(room.hostId);

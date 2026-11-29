@@ -1,8 +1,8 @@
 {
-  "name": "mistwood-online-v2",
-  "version": "1.0.0",
+  "name": "apex-grid-racing",
+  "version": "4.1.0",
   "private": true,
-  "description": "MISTWOOD ONLINE V2: multiplayer racing with host-controlled room-wide tuning, 10 technical tracks, slipstream and limited nitro boosts and spectator mode",
+  "description": "APEX GRID RACING: online circuit racing with Grand Prix, Time Attack and Team Championship modes",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
