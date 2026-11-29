@@ -65,6 +65,7 @@ function orientedBoxContact(a, b) {
 const TRACKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tracks.json'), 'utf8'));
 const TRACK_MAP = new Map(TRACKS.map(t => [t.id, t]));
 const DEFAULT_MAP_ID = TRACKS[0].id;
+const VALID_WORLD_THEMES = new Set(['forest','desert','alpine','coast']);
 const TRACK_STEPS = 12;
 
 // 튜닝 범위는 서버에서 다시 검사해 비정상적으로 큰 값을 막습니다.
@@ -167,6 +168,7 @@ function publicRoomList() {
         hostName: room.players.get(room.hostId)?.name || '방장',
         mapId: room.mapId,
         mapName: track.name,
+        themeId: room.themeId || 'forest',
         players: room.players.size,
         spectators: room.spectators?.size || 0,
         maxPlayers: MAX_PLAYERS,
@@ -220,7 +222,7 @@ function roomPlayers(room) {
 function sendRoomState(room) {
   const payload = {
     type: 'room-state', roomCode: room.code, roomName: room.name, hostId: room.hostId,
-    started: room.started, mapId: room.mapId || DEFAULT_MAP_ID, lapsToWin: room.lapsToWin || 3, race: room.race || null,
+    started: room.started, mapId: room.mapId || DEFAULT_MAP_ID, themeId: room.themeId || 'forest', lapsToWin: room.lapsToWin || 3, race: room.race || null,
     players: roomPlayers(room), spectators: [...(room.spectators?.values() || [])].map(s => ({ id: s.id, name: s.name })),
     spectatorCount: room.spectators?.size || 0,
     tune: room.tune || DEFAULT_TUNE, maxPlayers: MAX_PLAYERS, maxSpectators: MAX_SPECTATORS, serverTime: Date.now()
@@ -551,7 +553,7 @@ function handleConnection(ws) {
       const mapId = TRACK_MAP.has(String(msg.mapId || '')) ? String(msg.mapId) : DEFAULT_MAP_ID;
       const room = {
         code, name: sanitizeRoomName(msg.roomName, name),
-        hostId: player.id, started: false, mapId, tune: sharedTune,
+        hostId: player.id, started: false, mapId, themeId: VALID_WORLD_THEMES.has(String(msg.themeId || '')) ? String(msg.themeId) : 'forest', tune: sharedTune,
         players: new Map(), spectators: new Map(), createdAt: Date.now()
       };
       room.players.set(player.id, player);
@@ -623,6 +625,17 @@ function handleConnection(ws) {
       const mapId = String(msg.mapId || '');
       if (!TRACK_MAP.has(mapId)) return sendError(ws, '존재하지 않는 맵입니다.');
       ws.room.mapId = mapId;
+      sendRoomState(ws.room);
+      return;
+    }
+
+    if (msg.type === 'select-theme') {
+      if (!ws.player || !ws.room) return sendError(ws, '먼저 온라인 방을 만들어 주세요.');
+      if (ws.room.started) return sendError(ws, '레이스 중에는 테마를 바꿀 수 없습니다.');
+      if (ws.room.hostId !== ws.player.id) return sendError(ws, '방장만 월드 테마를 선택할 수 있습니다.');
+      const themeId = String(msg.themeId || '');
+      if (!VALID_WORLD_THEMES.has(themeId)) return sendError(ws, '존재하지 않는 월드 테마입니다.');
+      ws.room.themeId = themeId;
       sendRoomState(ws.room);
       return;
     }
