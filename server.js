@@ -23,7 +23,8 @@ const BOOST_ACCELERATION_MULTIPLIER = 1.30; // 가속 +30% (기존 +25%)
 const VEHICLES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vehicles.json'), 'utf8'));
 const VEHICLE_MAP = new Map(VEHICLES.map(v => [v.id, v]));
 
-// 차량 모델의 길이·너비(게임 단위). 차량 scale을 곱해 충돌 박스 크기를 맞춥니다.
+// 차량별 렌더링 외곽 치수에 소량의 여유를 둔 OBB 충돌 박스입니다.
+// 차량 모델과 서버가 같은 scale 및 JSON 치수를 사용하므로 화면상 크기와 판정 크기가 일치합니다.
 function getVehicleHitbox(player) {
   const vehicle = VEHICLE_MAP.get(player.vehicleId) || VEHICLES[0];
   const scale = clamp(vehicle.scale, 0.75, 1.5, 1);
