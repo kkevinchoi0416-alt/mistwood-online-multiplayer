@@ -430,7 +430,7 @@
 .room-mode-heading strong{display:block;margin-top:3px;color:#f5fff9;font-size:15px;font-weight:1000}
 .room-mode-heading small{display:block;margin-top:3px;color:#9fb8b3;font-size:10px;line-height:1.4}
 .room-mode-status{flex:none;padding:7px 10px;border:1px solid rgba(112,239,187,.35);border-radius:6px;background:rgba(112,239,187,.08);color:#aaf4d2;font-size:8px;font-weight:1000;letter-spacing:.12em}.room-mode-status.live{border-color:rgba(255,150,91,.48);background:rgba(255,126,65,.11);color:#ffc093}
-.room-mode-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.room-mode-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .room-mode-tile{min-width:0;min-height:78px;padding:10px 11px;border:1px solid rgba(255,255,255,.105);border-radius:7px;background:rgba(1,10,15,.34)}
 .room-mode-tile small{display:block;color:#91aead;font-size:7px;font-weight:1000;letter-spacing:.13em;white-space:nowrap}
 .room-mode-tile strong{display:block;margin-top:7px;color:#f3fff9;font-size:13px;font-weight:1000;line-height:1.2;overflow-wrap:anywhere}
@@ -455,7 +455,9 @@
 @media(max-width:360px){.room-mode-grid{grid-template-columns:1fr 1fr}.room-mode-tile{min-height:64px}.room-mode-status{font-size:7px;padding:6px 7px}}
 
 
-.room-game-mode-row{display:grid;grid-template-columns:140px minmax(180px,260px) minmax(180px,1fr);align-items:center;gap:9px;margin:11px 0 13px;padding:11px 12px;border:1px solid rgba(255,151,91,.20);border-radius:10px;background:rgba(255,255,255,.025)}
+.room-game-mode-row{display:grid;grid-template-columns:140px minmax(180px,260px) minmax(180px,1fr);align-items:center;gap:9px;margin:0;padding:13px 14px;border:1px solid rgba(255,151,91,.25);border-radius:10px;background:linear-gradient(115deg,rgba(255,145,82,.075),rgba(255,255,255,.025))}
+.home-mode-slot{margin:0 0 12px}
+.home-mode-slot .room-game-mode-row{width:100%}
 .room-game-mode-row>label{font-size:11px;font-weight:900;color:#ffbd91;letter-spacing:.04em}
 .room-game-mode-row .field{padding:9px 11px}
 .room-game-mode-row>small{color:#a9c5b8;font-size:10px;line-height:1.45}
@@ -569,7 +571,7 @@
    <span class="home-season">SEASON 01 <i> / </i> ONLINE CHAMPIONSHIP</span>
   </div>
   <div class="brand race-home-brand">
-   <div class="race-home-heading"><div class="eyebrow">CHOOSE YOUR CAR. SET YOUR CIRCUIT. START YOUR RACE.</div><h1>APEX GRID <span class="race-word">RACING</span></h1><div class="race-home-subtitle">ONLINE RACING HUB <span>·</span> CREATE A ROOM OR JOIN YOUR FRIENDS</div></div>
+   <div class="race-home-heading"><div class="eyebrow">CHOOSE YOUR CAR. SET YOUR CIRCUIT. START YOUR RACE.</div><h1>APEX GRID <span class="race-word">RACING</span></h1><div class="race-home-subtitle">ONLINE RACING HUB <span>·</span> CREATE A ROOM OR JOIN AN ONLINE RACE</div></div>
    <div id="serverStatusPanel" class="server-status-panel" aria-live="polite"><div class="server-status-head"><span id="connectionPill" class="connection-status">서버 연결 중...</span><span class="server-online-count"><b id="homeOnlineCount">0</b>명 참가 중</span></div><div id="connectionStatus" class="status">온라인 레이싱 서버에 연결하는 중입니다.</div></div>
   </div>
 
@@ -596,11 +598,12 @@
 
   <section id="homeStepSetup" class="home-step-section" aria-labelledby="homeSetupTitle">
    <div class="home-step-heading"><div><span class="home-step-eyebrow">02 / EVENT CONFIGURATION</span><h2 id="homeSetupTitle">레이스 설정</h2><p>10개 서킷과 4개 월드 환경은 자유롭게 조합할 수 있습니다.</p></div><span class="home-step-count">CIRCUIT & ENGINEERING</span></div>
+   <div id="homeModeSlot" class="home-mode-slot"></div>
    <div class="home-setup-grid"><div id="homeCircuitSlot"></div><div id="homeTuningSlot"></div></div>
   </section>
 
   <section id="homeStepOnline" class="home-step-section" aria-labelledby="homeOnlineTitle">
-   <div class="home-step-heading"><div><span class="home-step-eyebrow">03 / ONLINE PADDOCK</span><h2 id="homeOnlineTitle">친구와 레이스</h2><p>새 방을 만들거나 공개 목록에서 친구의 방을 찾아 참가하세요.</p></div><span class="home-step-count">CREATE · JOIN · SPECTATE</span></div>
+   <div class="home-step-heading"><div><span class="home-step-eyebrow">03 / ONLINE PADDOCK</span><h2 id="homeOnlineTitle">온라인 플레이</h2><p>새 레이스 방을 만들거나 공개 목록에서 참가·관전할 방을 선택하세요.</p></div><span class="home-step-count">CREATE · JOIN · SPECTATE</span></div>
    <div class="home-online-grid"><div id="homeCreateRoomSlot"></div><div id="homeRoomBrowserSlot"></div></div>
   </section>
 
@@ -654,19 +657,21 @@
    <section class="room-mode-panel" aria-label="현재 레이스 모드와 설정">
     <div class="room-mode-heading"><div><div class="room-mode-kicker">RACE CONTROL / EVENT CONFIGURATION</div><strong>현재 경기 모드</strong><small>방장이 선택한 서킷과 월드 환경이 모든 참가자에게 적용됩니다.</small></div><span id="roomModeStatus" class="room-mode-status">READY ROOM</span></div>
     <div class="room-mode-grid">
+     <div class="room-mode-tile"><small>RACE MODE</small><strong id="roomModeType">그랑프리</strong><span id="roomModeTypeMeta">정해진 랩을 가장 먼저 완주하는 레이스</span></div>
      <div class="room-mode-tile"><small>CURRENT CIRCUIT</small><strong id="roomModeTrack">솔바람 오벌</strong><span id="roomModeTrackMeta">트랙 정보를 불러오는 중...</span></div>
      <div class="room-mode-tile"><small>WORLD ENVIRONMENT</small><strong id="roomModeTheme">울창한 숲</strong><span id="roomModeThemeMeta">레이스 환경</span></div>
      <div class="room-mode-tile"><small>RACE DISTANCE</small><strong id="roomModeLaps">3 LAPS</strong><span>설정된 결승 목표 랩</span></div>
      <div class="room-mode-tile"><small>DRIVER GRID</small><strong id="roomModeDrivers">1 / 8</strong><span id="roomModeDriversMeta">레이서 참가 현황</span></div>
     </div>
    </section>
-   <div class="room-game-mode-row"><label for="gameModeSelect">친구 모드</label><select id="gameModeSelect" class="field" aria-label="경기 모드 선택"><option value="grand_prix">그랑프리</option><option value="time_attack">타임 어택 · 고스트</option><option value="team_championship">팀 챔피언십 · RED vs BLUE</option></select><small id="gameModeDescription">정해진 랩을 가장 먼저 완주하는 기본 서킷 레이스입니다.</small></div>
+   
+   <div class="room-game-mode-row"><label for="gameModeSelect">모드</label><select id="gameModeSelect" class="field" aria-label="경기 모드 선택"><option value="grand_prix">그랑프리</option><option value="time_attack">타임 어택 · 고스트</option><option value="team_championship">팀 챔피언십 · RED vs BLUE</option></select><small id="gameModeDescription">정해진 랩을 가장 먼저 완주하는 기본 서킷 레이스입니다.</small></div>
    <div id="playerList" class="players"></div>
    <div class="readiness-bar"><div class="readiness-copy"><strong id="readinessTitle">참가자 준비 확인</strong><small id="readinessHint">모든 레이서가 준비 완료를 누르면 방장이 출발할 수 있어요.</small></div><div id="readyCount" class="readiness-count">1 / 1 READY</div></div>
    <div class="row" style="align-items:center;margin:10px 0"><label for="lapCountSelect" class="fineprint" style="margin:0">레이스 랩 수</label><select id="lapCountSelect" class="field small-field" style="max-width:100px"><option value="1">1랩</option><option value="2">2랩</option><option value="3" selected>3랩</option><option value="4">4랩</option><option value="5">5랩</option><option value="6">6랩</option><option value="7">7랩</option><option value="8">8랩</option><option value="9">9랩</option><option value="10">10랩</option><option value="11">11랩</option><option value="12">12랩</option><option value="13">13랩</option><option value="14">14랩</option><option value="15">15랩</option><option value="16">16랩</option><option value="17">17랩</option><option value="18">18랩</option><option value="19">19랩</option><option value="20">20랩</option></select></div>
    <div class="row"><button id="readyRoomBtn" class="btn secondary" style="display:none">준비 완료</button><button id="startRoomBtn" class="btn" disabled>레이스 시작</button><span id="hostHint" class="fineprint">모든 참가자가 준비하면 시작할 수 있어요.</span></div>
   </div>
-  <div class="fineprint">APEX GRID RACING · 친구들과 서킷을 선택하고 온라인 레이스를 시작하세요.</div>
+  <div class="fineprint">APEX GRID RACING · 서킷과 레이스 모드를 선택하고 온라인 경기를 시작하세요.</div>
  </main>
 </div>
 <div id="gameHud" class="hud"><div class="hud-card"><small>SPEED</small><strong class="mint"><span id="speedValue">0</span><span style="font-size:10px"> km/h</span></strong></div><div class="hud-card"><small>ROOM</small><strong id="hudRoomCode" style="font-size:16px">-----</strong></div><div class="hud-card"><small>DRIVERS</small><strong id="driverCount">1/8</strong></div></div>
@@ -1654,6 +1659,8 @@ function updateLobby(state){
  const modeTheme=WORLD_THEMES[state.themeId||currentThemeId]||WORLD_THEMES.forest;
  const modeLaps=Math.max(1,Number(state.lapsToWin)||3);
  const modeDrivers=list.length,modeMaxDrivers=Number(state.maxPlayers)||8;
+ el('roomModeType').textContent=GAME_MODES[lobbyModeId].label;
+ el('roomModeTypeMeta').textContent=GAME_MODES[lobbyModeId].description;
  el('roomModeTrack').textContent=modeTrack.name;
  el('roomModeTrackMeta').textContent=`${modeTrack.difficulty||'서킷'} · 도로 폭 ${Number(modeTrack.width||0).toFixed(1)}m`;
  el('roomModeTheme').textContent=modeTheme.label;
@@ -1687,7 +1694,9 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function createRoom(){
  if(!connected||roomEntryPending)return;
  const roomName=el('roomNameInput').value.trim();
- send({type:'create-room',name:el('playerName').value,roomName,vehicleId:selectedVehicleId,mapId:currentMapId,themeId:currentThemeId,tune:currentTune});
+ const modeId=GAME_MODES[el('gameModeSelect').value]?el('gameModeSelect').value:'grand_prix';
+ currentGameModeId=modeId;
+ send({type:'create-room',name:el('playerName').value,roomName,vehicleId:selectedVehicleId,mapId:currentMapId,themeId:currentThemeId,modeId,tune:currentTune});
 }
 function enterGame(){
  spectatorMode=false;spectatorCameraInitialized=false;
@@ -1740,6 +1749,8 @@ el('worldThemeSelect').addEventListener('change',()=>chooseWorldTheme(el('worldT
 el('gameModeSelect').addEventListener('change',()=>{
  const modeId=el('gameModeSelect').value;
  if(!GAME_MODES[modeId]){el('gameModeSelect').value=currentGameModeId;return;}
+ currentGameModeId=modeId;
+ el('gameModeDescription').textContent=GAME_MODES[modeId].description;
  if(roomCode&&connected&&hostId===localPlayerId&&!roomStarted)send({type:'select-mode',modeId});
 });
 el('lapCountSelect').addEventListener('change',()=>{
@@ -1779,6 +1790,7 @@ function buildHomeDashboard(){
  const garage=home.querySelector(':scope > #garage');
  const showroom=home.querySelector(':scope > .showroom');
  const selectedInfo=home.querySelector(':scope > #selectedInfo');
+ const modeSelector=home.querySelector(':scope > #roomLobby .room-game-mode-row');
  const move=(node,slotId)=>{const slot=el(slotId);if(node&&slot)slot.appendChild(node);};
  move(profile,'homeDriverProfileSlot');
  move(showroom,'homeShowroomSlot');
@@ -1787,6 +1799,7 @@ function buildHomeDashboard(){
  move(selectedInfo,'homeSelectedInfoSlot');
  move(circuit,'homeCircuitSlot');
  move(tuning,'homeTuningSlot');
+ move(modeSelector,'homeModeSlot');
  move(createRoom,'homeCreateRoomSlot');
  move(roomBrowser,'homeRoomBrowserSlot');
  topGrid.remove();

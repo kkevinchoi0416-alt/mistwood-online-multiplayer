@@ -1,8 +1,8 @@
 {
   "name": "apex-grid-racing",
-  "version": "4.2.0",
+  "version": "4.3.2",
   "private": true,
-  "description": "APEX GRID RACING: server-authoritative tire grip and understeer physics, refined vehicles and recalibrated collision envelopes",
+  "description": "APEX GRID RACING: guided race setup with pre-room mode selection and synchronized room race-mode display",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
