@@ -2842,7 +2842,7 @@ function applyWorldThemeAppearance(){
 function initScene(){
  const canvas=el('gameCanvas');scene=new THREE.Scene();scene.background=new THREE.Color(0x708b75);scene.fog=new THREE.Fog(0x708b75,250,760);
  camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,1200);
- const quality=getQualityConfig();renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,powerPreference:'high-performance'});
+ const quality=getQualityConfig();renderer=new THREE.WebGLRenderer({canvas,antialias:quality.pixelRatio>=1.18&&innerWidth>700,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,quality.pixelRatio));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality.shadows&&innerWidth>700;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;
  hemiLight=new THREE.HemisphereLight(0xdff7ec,0x26372c,2.0);scene.add(hemiLight);
  sunLight=new THREE.DirectionalLight(0xffefcf,2.15);sunLight.position.set(-180,260,-160);sunLight.castShadow=quality.shadows&&innerWidth>700;sunLight.shadow.mapSize.set(quality.shadowMapSize||1024,quality.shadowMapSize||1024);sunLight.shadow.camera.left=-300;sunLight.shadow.camera.right=300;sunLight.shadow.camera.top=300;sunLight.shadow.camera.bottom=-300;scene.add(sunLight);scene.fog.far=quality.fogFar;
@@ -3737,6 +3737,6 @@ function animate(){requestAnimationFrame(animate);
  }
  renderer.render(scene,camera);
 }
-function onResize(){if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRendererResolution();const cfg=getQualityConfig();renderer.shadowMap.enabled=cfg.shadows&&innerWidth>700;}resizeShowroom();}
+function onResize(){if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRendererResolution();const cfg=getQualityConfig(),shadowsAllowed=cfg.shadows&&innerWidth>700&&adaptivePerformanceStep<2;renderer.shadowMap.enabled=shadowsAllowed;if(sunLight)sunLight.castShadow=shadowsAllowed;}resizeShowroom();}
 </script>
 </body></html>
