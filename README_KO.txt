@@ -1,4 +1,4 @@
-# MISTWOOD ONLINE V3.5 — 클라이언트 인게임 업데이트
+# MISTWOOD RACING V3.9 — ONLINE CIRCUIT CHAMPIONSHIP
 
 
 ## V3~V3.5 인게임 업데이트 (서버 프로토콜 유지)
@@ -196,3 +196,11 @@
 3. Commit 후 Render 배포가 끝나면 게임을 새로고침합니다.
 4. 방장은 맵 선택 아래 WORLD ENVIRONMENT에서 테마를 선택합니다.
 5. 테마는 기존 10개 트랙 전부에 적용되며, 방 안의 다른 플레이어 화면에도 자동 동기화됩니다.
+
+
+## V3.9 홈 화면 및 현재 경기 모드 UI
+- 홈 화면의 메인 브랜드를 MISTWOOD RACING / ONLINE CIRCUIT CHAMPIONSHIP으로 변경했습니다.
+- 홈 상단에 서킷 10개, 월드 환경 4개, 차량 15대, 레이서 정원 8명을 보여주는 모터스포츠 대시보드를 추가했습니다.
+- 온라인 방 대기실에 현재 경기 모드 패널을 추가했습니다. 온라인 서킷 레이스 유형, 트랙 이름과 난이도/도로 폭, 월드 환경, 랩 수, 현재 레이서 인원을 한눈에 확인할 수 있습니다.
+- 패널 정보는 서버 `room-state`의 기존 필드(`mapId`, `themeId`, `lapsToWin`, `players`, `spectatorCount`)를 사용하므로 새 서버 프로토콜이 필요하지 않습니다.
+- V3.9에서 `server.js`, `tracks.json`, `vehicles.json`, `package.json`, `render.yaml`은 V3.8 파일을 그대로 유지합니다. 기존 GitHub 저장소에는 `index.html`만 교체하면 됩니다.

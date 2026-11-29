@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#081b1b" />
-<title>MISTWOOD ONLINE · Multiplayer Forest Drive V3.7</title>
+<title>MISTWOOD RACING · Online Circuit Championship V3.9</title>
 <style>
 :root{--bg:#071817;--panel:rgba(7,25,25,.88);--line:rgba(196,236,220,.17);--mint:#a7f3ce;--gold:#ffe08a;--red:#ff7777;--text:#f4fff9;--muted:#a9c5b8}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10271e;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif}button,input{font:inherit}button{cursor:pointer}#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
@@ -389,52 +389,133 @@
   body.mobile-controls-active #controlGuide.control-guide,body.mobile-controls-active #lapTimesPanel.lap-times-panel,body.mobile-controls-active #boostHud.boost-hud{display:none!important}
 }
 @media(max-width:850px){#lapTimesPanel.lap-times-panel{max-height:34px;overflow:auto;overscroll-behavior:contain}}
+
+/* ===== V3.9 MOTORSPORT HOME + LIVE MODE PANEL ===== */
+#startOverlay{
+ background:
+  radial-gradient(ellipse at 8% 4%,rgba(255,126,65,.18),transparent 31%),
+  radial-gradient(ellipse at 92% 88%,rgba(92,166,174,.12),transparent 38%),
+  linear-gradient(145deg,rgba(3,9,14,.96),rgba(8,19,26,.97));
+}
+.home-panel{
+ width:min(1160px,100%);border-color:rgba(255,148,89,.34);
+ background:linear-gradient(145deg,rgba(12,25,32,.99),rgba(5,13,20,.99));
+}
+.home-hero-top{margin-bottom:14px;padding-bottom:11px;border-bottom:1px solid rgba(255,255,255,.12)}
+.home-series{color:#ffb27e}.home-season{color:#a9c4c7;font-size:9px;font-weight:950;letter-spacing:.13em}
+.home-season i{font-style:normal;color:#ff995c;margin:0 5px}
+.race-home-brand{align-items:center;gap:22px}
+.race-home-heading{min-width:0}
+.home-panel h1{font-size:clamp(36px,6.2vw,64px);letter-spacing:-.065em;line-height:.98;margin:8px 0 8px}
+.home-panel .race-word{color:#ff9559}
+.race-home-subtitle{font-size:9px;font-weight:950;letter-spacing:.16em;color:#b5c9c8}
+.race-home-subtitle span{color:#ff995c;padding:0 5px}
+.race-home-statline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:7px;align-items:stretch;margin:13px 0 17px}
+.race-home-stat{min-width:0;padding:9px 11px;border:1px solid rgba(255,255,255,.11);border-radius:6px 12px 6px 12px;background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
+.race-home-stat b{display:block;color:#fff;font-size:22px;line-height:1;font-weight:1000;font-variant-numeric:tabular-nums}
+.race-home-stat span{display:block;margin-top:5px;color:#9fb8bb;font-size:7px;font-weight:950;letter-spacing:.11em;white-space:nowrap}
+.race-home-tag{display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;border:1px solid rgba(255,146,89,.25);border-radius:7px;background:rgba(255,126,65,.07);color:#ffc198;font-size:8px;font-weight:1000;letter-spacing:.1em;white-space:nowrap}
+.race-home-tag i{width:7px;height:7px;border-radius:50%;background:#70efbb;box-shadow:0 0 12px #70efbb}
+.home-panel .box-title{font-size:10px}
+.home-panel .box{background:linear-gradient(145deg,rgba(21,37,46,.76),rgba(9,20,27,.78));border-color:rgba(182,211,214,.15)}
+.home-panel .garage-head{margin-top:20px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+.home-panel .garage-head strong{letter-spacing:.07em}
+.home-panel .showroom{border-color:rgba(255,148,89,.2);background:linear-gradient(130deg,rgba(255,255,255,.05),rgba(255,126,65,.025))}
+.home-panel .showroom-badge{background:rgba(5,15,20,.83);border-color:rgba(255,148,89,.35);color:#ffc198}
+.home-panel .lobby{margin-top:18px;border-color:rgba(255,148,89,.38);background:linear-gradient(145deg,rgba(9,22,29,.96),rgba(3,13,18,.97));padding:clamp(13px,2vw,19px)}
+.room-mode-panel{margin:15px 0 13px;padding:13px;border:1px solid rgba(255,151,91,.28);border-radius:8px 15px 8px 15px;background:linear-gradient(120deg,rgba(255,137,75,.075),rgba(82,149,160,.055) 55%,rgba(255,255,255,.018));box-shadow:inset 3px 0 rgba(255,143,82,.68)}
+.room-mode-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.room-mode-heading>div{min-width:0}
+.room-mode-kicker{color:#ffb17a;font-size:8px;font-weight:1000;letter-spacing:.17em}
+.room-mode-heading strong{display:block;margin-top:3px;color:#f5fff9;font-size:15px;font-weight:1000}
+.room-mode-heading small{display:block;margin-top:3px;color:#9fb8b3;font-size:10px;line-height:1.4}
+.room-mode-status{flex:none;padding:7px 10px;border:1px solid rgba(112,239,187,.35);border-radius:6px;background:rgba(112,239,187,.08);color:#aaf4d2;font-size:8px;font-weight:1000;letter-spacing:.12em}.room-mode-status.live{border-color:rgba(255,150,91,.48);background:rgba(255,126,65,.11);color:#ffc093}
+.room-mode-grid{display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));gap:7px}
+.room-mode-tile{min-width:0;min-height:78px;padding:10px 11px;border:1px solid rgba(255,255,255,.105);border-radius:7px;background:rgba(1,10,15,.34)}
+.room-mode-tile small{display:block;color:#91aead;font-size:7px;font-weight:1000;letter-spacing:.13em;white-space:nowrap}
+.room-mode-tile strong{display:block;margin-top:7px;color:#f3fff9;font-size:13px;font-weight:1000;line-height:1.2;overflow-wrap:anywhere}
+.room-mode-tile span{display:block;margin-top:5px;color:#a7bfba;font-size:9px;line-height:1.35;overflow-wrap:anywhere}
+.room-mode-primary{border-color:rgba(255,154,97,.25);background:linear-gradient(145deg,rgba(255,136,75,.10),rgba(255,255,255,.02))}
+.room-mode-primary strong{color:#ffc094}
+@media(max-width:900px){
+ .race-home-statline{grid-template-columns:repeat(4,minmax(0,1fr))}.race-home-tag{grid-column:1/-1;justify-content:flex-start}
+ .room-mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .room-mode-primary{grid-column:span 1}
+}
+@media(max-width:600px){
+ .race-home-brand{align-items:flex-start;flex-direction:column;gap:12px}
+ .race-home-brand .server-status-panel{width:100%;max-width:none}
+ .home-season{font-size:8px}
+ .race-home-statline{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 14px}
+ .race-home-stat{padding:8px 9px}.race-home-stat b{font-size:19px}.race-home-stat span{font-size:7px}
+ .race-home-tag{grid-column:1/-1}
+ .room-mode-heading{align-items:flex-start}
+ .room-mode-heading small{max-width:250px}
+ .room-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .room-mode-tile{min-height:70px;padding:9px}
+ .room-mode-tile strong{font-size:12px}
+}
+@media(max-width:360px){.room-mode-grid{grid-template-columns:1fr 1fr}.room-mode-tile{min-height:64px}.room-mode-status{font-size:7px;padding:6px 7px}}
+
 </style>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="startOverlay" class="overlay">
  <main class="panel home-panel">
-  <div class="home-hero-top"><span class="home-series">MISTWOOD MOTORSPORT <i>·</i> ONLINE RACING SERIES</span></div>
-  <div class="brand"><div><div class="eyebrow">YOUR GRID. YOUR LINE. YOUR RACE.</div><h1>MISTWOOD <span class="race-word">ONLINE</span></h1></div><div id="serverStatusPanel" class="server-status-panel" aria-live="polite"><div class="server-status-head"><span id="connectionPill" class="connection-status">서버 연결 중...</span><span class="server-online-count"><b id="homeOnlineCount">0</b>명 참가 중</span></div><div id="connectionStatus" class="status">온라인 서버에 연결하는 중입니다.</div></div></div>
+  <div class="home-hero-top">
+   <span class="home-series">MISTWOOD MOTORSPORT <i>·</i> WORLD CIRCUIT TOUR</span>
+   <span class="home-season">SEASON 01 <i> / </i> ONLINE CHAMPIONSHIP</span>
+  </div>
+  <div class="brand race-home-brand">
+   <div class="race-home-heading"><div class="eyebrow">YOUR GRID. YOUR LINE. YOUR RACE.</div><h1>MISTWOOD <span class="race-word">RACING</span></h1><div class="race-home-subtitle">ONLINE CIRCUIT CHAMPIONSHIP <span>·</span> BUILD YOUR GRID & TAKE THE FLAG</div></div>
+   <div id="serverStatusPanel" class="server-status-panel" aria-live="polite"><div class="server-status-head"><span id="connectionPill" class="connection-status">서버 연결 중...</span><span class="server-online-count"><b id="homeOnlineCount">0</b>명 참가 중</span></div><div id="connectionStatus" class="status">온라인 레이싱 서버에 연결하는 중입니다.</div></div>
+  </div>
+  <div class="race-home-statline" aria-label="게임 구성">
+   <div class="race-home-stat"><b>10</b><span>TECHNICAL CIRCUITS</span></div>
+   <div class="race-home-stat"><b>04</b><span>WORLD ENVIRONMENTS</span></div>
+   <div class="race-home-stat"><b>15</b><span>SELECTABLE MACHINES</span></div>
+   <div class="race-home-stat"><b>08</b><span>DRIVER GRID</span></div>
+   <div class="race-home-tag"><i></i> LIVE MULTIPLAYER RACING</div>
+  </div>
   <div class="top-grid">
    <section class="box">
-    <div class="box-title">01 / DRIVER PROFILE</div>
+    <div class="box-title">01 / DRIVER LICENSE</div>
     <input id="playerName" class="field" maxlength="14" placeholder="게임에서 사용할 닉네임" value="Driver" />
     <div class="device-row"><button id="pcChoice" class="device-btn active">⌨ PC 조작</button><button id="mobileChoice" class="device-btn">📱 모바일 조작</button></div>
     <div class="fineprint">PC: W/A/S/D 또는 방향키 · Space 브레이크 · F 부스트(3초, 경기당 5회)<br>모바일: 화면 방향키와 부스트 버튼</div>
    </section>
    <section class="box">
-    <div class="box-title">02 / CREATE RACE ROOM</div>
+    <div class="box-title">02 / BUILD YOUR RACE ROOM</div>
     <input id="roomNameInput" class="field" maxlength="28" placeholder="방 이름 (예: 친구들과 그랑프리)" value="" />
     <button id="createRoomBtn" class="btn" style="width:100%;margin-top:9px" disabled>새 온라인 방 만들기</button>
    </section>
   </div>
   <section class="box room-browser-box">
-   <div class="room-browser-head"><div><div class="box-title" style="margin:0">03 / PUBLIC RACE ROOMS</div><div class="fineprint" style="margin:4px 0 0">생성된 모든 방이 여기에 표시됩니다. 대기 중인 방은 참가하고, 진행 중인 방은 관전할 수 있어요.</div></div><button id="refreshRoomsBtn" class="btn secondary" type="button">↻ 새로고침</button></div>
+   <div class="room-browser-head"><div><div class="box-title" style="margin:0">03 / LIVE PADDOCK · PUBLIC ROOMS</div><div class="fineprint" style="margin:4px 0 0">공개 레이스 룸을 찾아 참가하거나, 진행 중인 그랑프리를 라이브 관전하세요.</div></div><button id="refreshRoomsBtn" class="btn secondary" type="button">↻ 새로고침</button></div>
    <div id="roomBrowserList" class="room-browser-list" aria-live="polite"><div class="room-browser-empty">공개 방 목록을 불러오는 중...</div></div>
-   <div class="fineprint">방은 모두 공개로 운영되며, 목록에서 선택해 바로 입장할 수 있습니다.</div>
+   <div class="fineprint">PUBLIC PADDOCK · 대기 중인 방은 참가, 진행 중인 경기는 관전할 수 있습니다.</div>
   </section>
   <section class="box" style="margin:12px 0">
-   <div class="box-title">03 / CIRCUIT SELECTION · 10 TRACKS</div>
+   <div class="box-title">04 / CIRCUIT & WORLD SELECTION</div>
    <select id="mapSelect" class="field" aria-label="레이스 맵 선택"></select>
    <div id="mapDescription" class="map-description">트랙 설명을 불러오는 중...</div>
    <div id="mapMeta" class="map-meta"></div>
    <div class="theme-picker" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-    <div class="box-title" style="margin-bottom:8px">WORLD ENVIRONMENT · ALL 10 TRACKS</div>
+    <div class="box-title" style="margin-bottom:8px">WORLD DESTINATION · ALL 10 CIRCUITS</div>
     <select id="worldThemeSelect" class="field" aria-label="월드 테마 선택"></select>
     <div id="worldThemeDescription" class="map-description" style="margin-top:7px">숲 테마 · 모든 트랙에 적용됩니다.</div>
    </div>
   </section>
   <section class="box" style="margin:12px 0">
-   <div class="box-title">05 / TEAM SETUP · SHARED VEHICLE TUNING</div>
+   <div class="box-title">05 / RACE ENGINEERING · SHARED TUNING</div>
    <div class="fineprint" style="margin-top:0">방장이 튜닝을 확정하면 차종과 관계없이 방 안의 모든 차량이 같은 주행 설정을 사용합니다. 참가자는 방장의 설정을 그대로 받아 사용합니다.</div>
    <div id="tuningHint" class="fineprint">새 방을 만든 사람의 튜닝이 모든 참가자에게 공통 적용됩니다.</div><div id="tuningSimple" class="tune-grid"></div>
    <button id="advancedToggle" class="advanced-toggle" type="button">고급 튜닝 펼치기 (추가 4개 설정)</button>
    <div id="tuningAdvanced" class="tune-grid" style="display:none"></div>
    <div class="fineprint">초급 과제: 최고 속도·가속·조향 3개만 바꿔 보기. 심화 과제: 브레이크·접지력·후진 속도·관성까지 조절해 보세요.</div>
   </section>
-  <div class="garage-head"><strong>06 / SELECT YOUR MACHINE · 15 VEHICLES</strong><span>차량 외형은 각자 선택 · 튜닝은 방장 공통</span></div>
+  <div class="garage-head"><strong>06 / THE GRID · SELECT YOUR MACHINE</strong><span>15 CARS · 개인 차량 선택 / 방 공통 세팅</span></div>
   <div id="garage" class="garage"></div>
   <section class="showroom" aria-label="3D 차량 전시장">
    <div class="showroom-view"><span class="showroom-badge">MISTWOOD 3D SHOWROOM · 360°</span><canvas id="garagePreviewCanvas" aria-label="선택한 차량 3D 미리보기"></canvas></div>
@@ -442,13 +523,23 @@
   </section>
   <div id="selectedInfo" class="selected-info"></div>
     <div id="roomLobby" class="lobby">
-   <div class="lobby-head"><div><div class="box-title" style="margin:0 0 4px">ONLINE ROOM</div><div class="room-title" id="roomNameLabel">MISTWOOD RACE</div><div class="room-code" id="roomCodeLabel">ROOM -----</div><div class="fineprint" id="roomVisibilityLabel" style="margin:3px 0 0">전체 공개 · 방 목록에서 입장 가능</div></div><div class="row"><button id="leaveRoomBtn" class="btn secondary">나가기</button></div></div>
+   <div class="lobby-head"><div><div class="box-title" style="margin:0 0 4px">ONLINE RACE PADDOCK</div><div class="room-title" id="roomNameLabel">MISTWOOD RACE</div><div class="room-code" id="roomCodeLabel">ROOM -----</div><div class="fineprint" id="roomVisibilityLabel" style="margin:3px 0 0">전체 공개 · 공개 레이스 패독</div></div><div class="row"><button id="leaveRoomBtn" class="btn secondary">나가기</button></div></div>
+   <section class="room-mode-panel" aria-label="현재 레이스 모드와 설정">
+    <div class="room-mode-heading"><div><div class="room-mode-kicker">RACE CONTROL / EVENT CONFIGURATION</div><strong>현재 경기 모드</strong><small>방장이 선택한 서킷과 월드 환경이 모든 참가자에게 적용됩니다.</small></div><span id="roomModeStatus" class="room-mode-status">READY ROOM</span></div>
+    <div class="room-mode-grid">
+     <div class="room-mode-tile room-mode-primary"><small>GAME MODE</small><strong id="roomModeType">온라인 서킷 레이스</strong><span id="roomModeTypeMeta">공개 멀티플레이 · 실시간 경쟁</span></div>
+     <div class="room-mode-tile"><small>CURRENT CIRCUIT</small><strong id="roomModeTrack">솔바람 오벌</strong><span id="roomModeTrackMeta">트랙 정보를 불러오는 중...</span></div>
+     <div class="room-mode-tile"><small>WORLD ENVIRONMENT</small><strong id="roomModeTheme">울창한 숲</strong><span id="roomModeThemeMeta">레이스 환경</span></div>
+     <div class="room-mode-tile"><small>RACE DISTANCE</small><strong id="roomModeLaps">3 LAPS</strong><span>설정된 결승 목표 랩</span></div>
+     <div class="room-mode-tile"><small>DRIVER GRID</small><strong id="roomModeDrivers">1 / 8</strong><span id="roomModeDriversMeta">레이서 참가 현황</span></div>
+    </div>
+   </section>
    <div id="playerList" class="players"></div>
    <div class="readiness-bar"><div class="readiness-copy"><strong id="readinessTitle">참가자 준비 확인</strong><small id="readinessHint">모든 레이서가 준비 완료를 누르면 방장이 출발할 수 있어요.</small></div><div id="readyCount" class="readiness-count">1 / 1 READY</div></div>
    <div class="row" style="align-items:center;margin:10px 0"><label for="lapCountSelect" class="fineprint" style="margin:0">레이스 랩 수</label><select id="lapCountSelect" class="field small-field" style="max-width:100px"><option value="1">1랩</option><option value="2">2랩</option><option value="3" selected>3랩</option><option value="4">4랩</option><option value="5">5랩</option><option value="6">6랩</option><option value="7">7랩</option><option value="8">8랩</option><option value="9">9랩</option><option value="10">10랩</option><option value="11">11랩</option><option value="12">12랩</option><option value="13">13랩</option><option value="14">14랩</option><option value="15">15랩</option><option value="16">16랩</option><option value="17">17랩</option><option value="18">18랩</option><option value="19">19랩</option><option value="20">20랩</option></select></div>
    <div class="row"><button id="readyRoomBtn" class="btn secondary" style="display:none">준비 완료</button><button id="startRoomBtn" class="btn" disabled>레이스 시작</button><span id="hostHint" class="fineprint">모든 참가자가 준비하면 시작할 수 있어요.</span></div>
   </div>
-  <div class="fineprint">이 게임은 기존 MISTWOOD MOTORSPORT와 별도로 실행됩니다. 인터넷에서 친구와 플레이하려면 이 게임용 Node.js 서버를 온라인 호스팅에 배포해야 합니다. GitHub Pages만으로는 실시간 연결 서버를 실행할 수 없습니다.</div>
+  <div class="fineprint">MISTWOOD MOTORSPORT ONLINE · 10개 서킷과 4개 월드 환경에서 온라인 레이스를 즐기세요. 멀티플레이에는 Node.js 서버 배포가 필요합니다.</div>
  </main>
 </div>
 <div id="gameHud" class="hud"><div class="hud-card"><small>SPEED</small><strong class="mint"><span id="speedValue">0</span><span style="font-size:10px"> km/h</span></strong></div><div class="hud-card"><small>ROOM</small><strong id="hudRoomCode" style="font-size:16px">-----</strong></div><div class="hud-card"><small>DRIVERS</small><strong id="driverCount">1/8</strong></div></div>
@@ -473,7 +564,7 @@
 <div id="cameraHud" class="camera-hud"><span>CAMERA</span><button id="cameraPrevBtn" aria-label="이전 카메라">◀</button><b id="cameraModeLabel" style="font-size:10px;color:#fff;min-width:56px;text-align:center">후방 추적</b><button id="cameraNextBtn" aria-label="다음 카메라">▶</button></div>
 <div id="radarPanel" class="radar-panel"><div class="radar-head" data-drag-handle><span>PROXIMITY RADAR</span><small id="radarStatus">주변 차량 0</small></div><canvas id="proximityRadar" width="220" height="220" aria-label="주변 차량 위치 레이더"></canvas><div class="radar-caption">앞쪽 ↑ · 빨간 점은 근접 차량</div></div>
 <div id="replayPanel" class="replay-panel"><strong>RACE REPLAY · LOCAL</strong><button id="replayPlayBtn">Ⅱ 정지</button><input id="replaySeek" type="range" min="0" max="1000" value="0" aria-label="리플레이 위치"><output id="replayTimeLabel">00:00.0</output><select id="replaySpeed" aria-label="재생 속도"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="replayExitBtn">결과로</button></div>
-<div id="gameSettingsOverlay" class="hud-settings-overlay"><section class="hud-settings-panel"><div class="settings-head"><div><div class="eyebrow">MISTWOOD · IN-GAME CONFIGURATION</div><h2>게임 설정</h2></div><button id="settingsCloseBtn" class="mini-btn">닫기 ✕</button></div><div class="settings-grid"><section class="settings-section"><h3>GRAPHICS QUALITY</h3><div id="graphicsQualityButtons" class="settings-buttons"><button data-quality="performance">성능</button><button data-quality="balanced">균형</button><button data-quality="quality">고품질</button><button data-quality="ultra">최고</button></div><div class="settings-row"><span>현재 품질</span><b id="graphicsQualityLabel">균형</b></div><div class="settings-row"><small>그림자·숲 밀도·렌더 해상도를 조절합니다. 변경 즉시 적용됩니다.</small></div></section><section class="settings-section"><h3>SOUND</h3><label class="settings-row"><span>엔진 및 효과음</span><input id="soundEnabledToggle" type="checkbox" checked></label><label class="settings-row"><span>음량</span><input id="soundVolumeSlider" type="range" min="0" max="100" value="55"></label><div class="settings-row"><small>내연기관 엔진음 · 전기모터/인버터음 · 하이브리드 EV/ENGINE 전환 · 타이어 마찰음 · 부스트 · 출발 카운트다운/GO · 충돌 효과음</small></div></section><section class="settings-section"><h3>HUD VISIBILITY</h3><div id="hudVisibilityOptions"><label class="settings-row"><span>레이스 상태</span><input type="checkbox" data-hud-toggle="raceHud" checked></label><label class="settings-row"><span>조작 안내</span><input type="checkbox" data-hud-toggle="controlGuide" checked></label><label class="settings-row"><span>랩 기록</span><input type="checkbox" data-hud-toggle="lapTimesPanel" checked></label><label class="settings-row"><span>부스트</span><input type="checkbox" data-hud-toggle="boostHud" checked></label><label class="settings-row"><span>슬립스트림</span><input type="checkbox" data-hud-toggle="draftHud" checked></label><label class="settings-row"><span>계기판</span><input type="checkbox" data-hud-toggle="racingDash" checked></label><label class="settings-row"><span>트랙 미니맵</span><input type="checkbox" data-hud-toggle="trackMapPanel" checked></label><label class="settings-row"><span>주변 레이더</span><input type="checkbox" data-hud-toggle="radarPanel" checked></label><label class="settings-row"><span>온라인 드라이버</span><input type="checkbox" data-hud-toggle="rightHud" checked></label></div></section><section class="settings-section"><h3>HUD LAYOUT</h3><div class="settings-row"><span>HUD 크기</span><input id="hudScaleSlider" type="range" min="80" max="115" value="100"></div><div class="settings-buttons"><button id="hudResetBtn">배치 초기화</button><button id="hudCompactBtn">간결한 HUD</button><button id="hudFullBtn">전체 HUD</button></div><div class="settings-row"><small>일부 패널은 제목 부분을 드래그해 위치를 옮길 수 있습니다.</small></div></section></div></section></div>
+<div id="gameSettingsOverlay" class="hud-settings-overlay"><section class="hud-settings-panel"><div class="settings-head"><div><div class="eyebrow">MISTWOOD · IN-GAME CONFIGURATION</div><h2>게임 설정</h2></div><button id="settingsCloseBtn" class="mini-btn">닫기 ✕</button></div><div class="settings-grid"><section class="settings-section"><h3>GRAPHICS QUALITY</h3><div id="graphicsQualityButtons" class="settings-buttons"><button data-quality="performance">성능</button><button data-quality="balanced">균형</button><button data-quality="quality">고품질</button><button data-quality="ultra">최고</button></div><div class="settings-row"><span>현재 품질</span><b id="graphicsQualityLabel">균형</b></div><div class="settings-row"><small>그림자·환경 오브젝트 밀도·렌더 해상도를 조절합니다. 변경 즉시 적용됩니다.</small></div></section><section class="settings-section"><h3>SOUND</h3><label class="settings-row"><span>엔진 및 효과음</span><input id="soundEnabledToggle" type="checkbox" checked></label><label class="settings-row"><span>음량</span><input id="soundVolumeSlider" type="range" min="0" max="100" value="55"></label><div class="settings-row"><small>내연기관 엔진음 · 전기모터/인버터음 · 하이브리드 EV/ENGINE 전환 · 타이어 마찰음 · 부스트 · 출발 카운트다운/GO · 충돌 효과음</small></div></section><section class="settings-section"><h3>HUD VISIBILITY</h3><div id="hudVisibilityOptions"><label class="settings-row"><span>레이스 상태</span><input type="checkbox" data-hud-toggle="raceHud" checked></label><label class="settings-row"><span>조작 안내</span><input type="checkbox" data-hud-toggle="controlGuide" checked></label><label class="settings-row"><span>랩 기록</span><input type="checkbox" data-hud-toggle="lapTimesPanel" checked></label><label class="settings-row"><span>부스트</span><input type="checkbox" data-hud-toggle="boostHud" checked></label><label class="settings-row"><span>슬립스트림</span><input type="checkbox" data-hud-toggle="draftHud" checked></label><label class="settings-row"><span>계기판</span><input type="checkbox" data-hud-toggle="racingDash" checked></label><label class="settings-row"><span>트랙 미니맵</span><input type="checkbox" data-hud-toggle="trackMapPanel" checked></label><label class="settings-row"><span>주변 레이더</span><input type="checkbox" data-hud-toggle="radarPanel" checked></label><label class="settings-row"><span>온라인 드라이버</span><input type="checkbox" data-hud-toggle="rightHud" checked></label></div></section><section class="settings-section"><h3>HUD LAYOUT</h3><div class="settings-row"><span>HUD 크기</span><input id="hudScaleSlider" type="range" min="80" max="115" value="100"></div><div class="settings-buttons"><button id="hudResetBtn">배치 초기화</button><button id="hudCompactBtn">간결한 HUD</button><button id="hudFullBtn">전체 HUD</button></div><div class="settings-row"><small>일부 패널은 제목 부분을 드래그해 위치를 옮길 수 있습니다.</small></div></section></div></section></div>
 <div id="mobileControls" class="mobile-controls"><div class="dpad"><button class="touch-btn d-up" data-control="forward">▲</button><button class="touch-btn d-left" data-control="left">◀</button><button class="touch-btn d-down" data-control="reverse">▼</button><button class="touch-btn d-right" data-control="right">▶</button></div><div class="touch-actions"><button id="mobileBrake" class="touch-btn" data-control="brake">BRAKE</button><button id="mobileBoost" class="touch-btn boost">BOOST · F</button></div></div>
 <div id="raceResultOverlay" class="overlay result-overlay"><main class="panel result-panel"><div class="result-heading"><div><div class="eyebrow">MISTWOOD ONLINE · OFFICIAL CLASSIFICATION</div><h1>레이스 결과</h1><div id="raceResultSummary" class="sub">최종 순위와 주행 피드백</div></div><div class="result-checkered" aria-hidden="true">🏁</div></div><div id="raceResultStats" class="result-stat-grid"></div><div id="raceResultPodium" class="result-podium"></div><div class="result-table-heading"><strong>전체 드라이버 순위</strong><span>기록 · 페널티 · 랩타임</span></div><div id="raceResultList" class="result-list"></div><div class="row result-actions"><button id="raceReplayBtn" class="btn secondary">리플레이 보기</button><button id="raceAgainBtn" class="btn">다시 준비하기</button><button id="resultLobbyBtn" class="btn secondary">대기실로</button></div><div id="raceResultHint" class="fineprint"></div></main></div>
 <div id="toast"></div>
@@ -1419,6 +1510,23 @@ function updateLobby(state){
  el('roomVisibilityLabel').textContent='전체 공개 · 방 목록에서 입장 가능';
  const list=state.players||[];const readyCount=list.filter(p=>p.ready).length;const allReady=list.length>0&&readyCount===list.length;
  el('playerList').innerHTML=list.map(p=>`<div class="player-chip"><strong>${escapeHtml(p.name)} ${p.host?'👑':''}</strong><span>${escapeHtml((VEHICLES.find(v=>v.id===p.vehicleId)||VEHICLES[0]).short)}${p.id===localPlayerId?' · 나':''}</span><small class="player-ready-state ${p.ready?'ready':''}">${p.ready?'READY · 준비 완료':'WAITING · 준비 대기'}</small></div>`).join('');
+ // 현재 경기 모드는 서버가 보낸 방 설정(mapId/themeId/lapsToWin)으로 표시합니다.
+ const modeTrack=TRACK_BY_ID.get(state.mapId||currentMapId)||TRACKS[0];
+ const modeTheme=WORLD_THEMES[state.themeId||currentThemeId]||WORLD_THEMES.forest;
+ const modeLaps=Math.max(1,Number(state.lapsToWin)||3);
+ const modeDrivers=list.length,modeMaxDrivers=Number(state.maxPlayers)||8;
+ el('roomModeType').textContent='온라인 서킷 레이스';
+ el('roomModeTypeMeta').textContent='공개 멀티플레이 · 실시간 경쟁';
+ el('roomModeTrack').textContent=modeTrack.name;
+ el('roomModeTrackMeta').textContent=`${modeTrack.difficulty||'서킷'} · 도로 폭 ${Number(modeTrack.width||0).toFixed(1)}m`;
+ el('roomModeTheme').textContent=modeTheme.label;
+ el('roomModeThemeMeta').textContent=modeTheme.description.split('.')[0];
+ el('roomModeLaps').textContent=`${modeLaps} LAPS`;
+ el('roomModeDrivers').textContent=`${modeDrivers} / ${modeMaxDrivers}`;
+ el('roomModeDriversMeta').textContent=`관전자 ${Number(state.spectatorCount)||0}명 · 별도 집계`;
+ const roomModeStatus=el('roomModeStatus');
+ roomModeStatus.textContent=state.started?(state.race?.status==='finished'?'RESULTS':'RACE LIVE'):'READY ROOM';
+ roomModeStatus.classList.toggle('live',!!state.started&&state.race?.status!=='finished');
  const isHost=state.hostId===localPlayerId;const canHostEdit=isHost&&!state.started;const mine=list.find(p=>p.id===localPlayerId);const myReady=!!mine?.ready;
  el('mapSelect').disabled=!canHostEdit;el('worldThemeSelect').disabled=!canHostEdit;el('lapCountSelect').disabled=!canHostEdit;
  for(const field of TUNE_FIELDS){const slider=el(`tune-${field.key}`);if(slider)slider.disabled=!canHostEdit;}
