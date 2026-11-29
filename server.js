@@ -78,6 +78,8 @@ const TRACK_STEPS = 12;
 
 // 튜닝 범위는 서버에서 다시 검사해 비정상적으로 큰 값을 막습니다.
 const DEFAULT_TUNE = Object.freeze({ topSpeed: 32, acceleration: 12.5, steering: 1.55, brake: 27, grip: 1, reverse: 8, coastDrag: 0.055 });
+const AIR_DENSITY = 1.225; // 표준 대기 밀도(kg/m³)
+const GRAVITY = 9.81; // 중력 가속도(m/s²)
 function clamp(value, min, max, fallback) { const n = Number(value); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; }
 function sanitizeTune(input = {}) {
   return {
@@ -240,6 +242,9 @@ function roomPlayers(room) {
     host: p.id === room.hostId, ready: p.id === room.hostId ? true : !!p.ready,
     x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, surface: p.surface || 'road',
     controls: { ...(p.controls || {}) }, steerInput: Number(p.steerInput) || 0,
+    bodyPitch: Number(p.bodyPitch) || 0, bodyRoll: Number(p.bodyRoll) || 0,
+    tireUtilization: Number(p.tireUtilization) || 0, downforceAccel: Number(p.downforceAccel) || 0,
+    frontLoadRatio: Number(p.frontLoadRatio) || 0.5,
     boostRemaining: Math.max(0, p.boostUntil - Date.now()) / 1000,
     abilityCooldown: Math.max(0, p.abilityReadyAt - Date.now()) / 1000,
     boostsRemaining: Math.max(0, 5 - (p.boostsUsed || 0)),
@@ -281,6 +286,8 @@ function spawnPlayer(player, index, count, now, track) {
   player.yaw = Math.atan2(-tx, -tz); // 차량 앞(-Z)을 트랙 진행 방향에 맞춥니다.
   player.speed = 0;
   player.steerInput = 0;
+  player.bodyPitch = 0; player.bodyRoll = 0; player.tireUtilization = 0; player.downforceAccel = 0;
+  player.frontLoadRatio = 0.5;
   player.surface = 'road';
   player.controls = { forward: false, reverse: false, left: false, right: false, brake: false };
   player.drafting = false;
@@ -763,7 +770,7 @@ function handleConnection(ws) {
       ws.room.started = false;
       ws.room.race = null;
       for (const p of ws.room.players.values()) {
-        p.speed = 0; p.steerInput = 0; p.drafting = false;
+        p.speed = 0; p.steerInput = 0; p.drafting = false; p.bodyPitch = 0; p.bodyRoll = 0; p.tireUtilization = 0; p.downforceAccel = 0; p.frontLoadRatio = 0.5;
         p.ready = p.id === ws.room.hostId; // 재경기는 모두 다시 준비해야 합니다.
         p.controls = { forward: false, reverse: false, left: false, right: false, brake: false };
       }
@@ -804,6 +811,7 @@ function makePlayer(ws, name, vehicleId, tuneInput) {
   return {
     id: crypto.randomUUID(), ws, name, vehicleId, tune: sanitizeTune(tuneInput), drafting: false,
     x: 0, z: 0, yaw: -Math.PI / 2, speed: 0, steerInput: 0,
+    bodyPitch: 0, bodyRoll: 0, tireUtilization: 0, downforceAccel: 0, frontLoadRatio: 0.5,
     controls: { forward: false, reverse: false, left: false, right: false, brake: false },
     ready: false,
     boostUntil: 0, abilityReadyAt: 0, boostsUsed: 0, raceProgress: 0, lastTrackDistance: 0, collisions: 0, penaltyMs: 0, collisionReadyAt: 0, finished: false, finishTimeMs: null, lapStartedAt: 0, lapTimes: []
@@ -934,10 +942,9 @@ setInterval(() => {
       const vehicleScale = clamp(vehicle.scale, 0.75, 1.5, 1);
       const boosting = now < p.boostUntil;
       const surface = p.surface || 'road';
-      // 구동력과 노면 저항은 기존 게임 밸런스를 유지합니다.
+      // 1) 기본 구동력과 노면별 특성
       const surfacePower = surface === 'grass' ? 0.92 : surface === 'dirt' ? 0.82 : 1;
-      // 코너링 접지력은 노면마다 현실적으로 차등 적용합니다.
-      const surfaceLateralGrip = surface === 'grass' ? 0.70 : surface === 'dirt' ? 0.52 : 1.0;
+      const surfaceGrip = surface === 'grass' ? 0.70 : surface === 'dirt' ? 0.52 : 1.0;
       const drafting = !boosting && isInSlipstream(p, room);
       p.drafting = drafting;
       const draftTopSpeed = drafting ? 1.025 : 1;
@@ -946,40 +953,105 @@ setInterval(() => {
       const accel = tune.acceleration * (boosting ? BOOST_ACCELERATION_MULTIPLIER : 1) * surfacePower * draftAcceleration;
       const brake = tune.brake;
       const reverse = tune.reverse * surfacePower;
-      if (c.forward) p.speed = Math.min(maxSpeed, p.speed + accel * dt);
-      if (c.reverse) {
-        if (p.speed > 0.8) p.speed = Math.max(0, p.speed - brake * dt);
-        else p.speed = Math.max(-reverse, p.speed - accel * 0.48 * dt);
-      }
-      if (c.brake) p.speed = p.speed > 0 ? Math.max(0, p.speed - brake * 1.45 * dt) : Math.min(0, p.speed + brake * 1.45 * dt);
-      if (!c.forward && !c.reverse && !c.brake) p.speed *= Math.exp(-tune.coastDrag * dt);
-      if (Math.abs(p.speed) < 0.025 && !c.forward && !c.reverse) p.speed = 0;
 
-      // 자전거 모델 기반 코너링: 속도가 높아질수록 같은 조향각에 필요한 횡가속도가 v²/r에 따라 커집니다.
-      // 타이어가 낼 수 있는 최대 횡가속도를 넘으면 회전률을 제한해 언더스티어가 발생합니다.
+      // 2) 차종별 공기역학: CdA로 공기저항을, ClA로 다운포스를 계산합니다.
+      // 공기저항은 속도의 제곱에 비례하고, 다운포스는 타이어가 사용할 수 있는 수직하중을 늘립니다.
+      const massKg = clamp(vehicle.massKg, 850, 4000, 1650);
+      const frontalArea = clamp(vehicle.frontalArea, 1.4, 4.5, 2.25) * vehicleScale * vehicleScale;
+      const dragCoefficient = clamp(vehicle.dragCoefficient, 0.18, 0.65, 0.30);
+      const downforceCoefficient = clamp(vehicle.downforceCoefficient, 0, 1.0, 0.12);
+      const speedAbs = Math.abs(p.speed);
+      const dynamicPressure = 0.5 * AIR_DENSITY * speedAbs * speedAbs;
+      const aeroDragAccel = dynamicPressure * dragCoefficient * frontalArea / massKg;
+      const downforceAccel = dynamicPressure * downforceCoefficient * frontalArea / massKg;
+      p.downforceAccel = downforceAccel;
+
+      // 3) 타이어가 내려고 하는 종방향 힘(가속/제동)을 계산합니다.
+      // 공기저항은 타이어 힘과 별도로 속도를 줄이며, 스로틀을 놓았을 때의 기존 굴림 저항도 유지합니다.
+      let requestedTireLongAccel = 0;
+      if (c.forward) {
+        const speedHeadroom = Math.max(0, maxSpeed - Math.max(0, p.speed));
+        // 최고속도에 가까워질수록 엔진 힘이 공기저항을 상쇄하는 수준으로 부드럽게 줄어듭니다.
+        requestedTireLongAccel = Math.min(accel, aeroDragAccel + speedHeadroom * 3.5);
+      }
+      if (c.reverse) {
+        if (p.speed > 0.8) requestedTireLongAccel = -brake;
+        else requestedTireLongAccel = -accel * 0.48;
+      }
+      if (c.brake) {
+        requestedTireLongAccel = p.speed > 0.01 ? -brake * 1.45 : p.speed < -0.01 ? brake * 1.45 : 0;
+      }
+      const coasting = !c.forward && !c.reverse && !c.brake;
+      const rollingDragAccel = coasting ? p.speed * tune.coastDrag : 0;
+
+      // 4) 차체 치수와 정적 무게 배분으로 가속/제동 중 앞뒤 하중 이동을 계산합니다.
+      const wheelBase = clamp(vehicle.wheelbase, 2.35, 4.8, 3.0) * vehicleScale;
+      const trackWidth = clamp(vehicle.trackWidth, 1.25, 2.2, 1.58) * vehicleScale;
+      const cgHeight = clamp(vehicle.cgHeight, 0.35, 1.0, 0.52) * vehicleScale;
+      const frontWeightRatio = clamp(vehicle.frontWeightRatio, 0.38, 0.65, 0.54);
+      const staticRearWeightRatio = 1 - frontWeightRatio;
+      const estimatedLongTransfer = clamp(
+        requestedTireLongAccel * cgHeight / (wheelBase * GRAVITY), -0.18, 0.18, 0
+      );
+      // 가속(+): 앞 하중 감소 / 제동(-): 앞 하중 증가
+      const predictedFrontLoadRatio = clamp(frontWeightRatio - estimatedLongTransfer, 0.30, 0.70, frontWeightRatio);
+      const predictedRearLoadRatio = 1 - predictedFrontLoadRatio;
+      const frontAxleLoadFactor = Math.sqrt(predictedFrontLoadRatio / frontWeightRatio);
+      const rearAxleLoadFactor = Math.sqrt(predictedRearLoadRatio / staticRearWeightRatio);
+      // 하중이 한쪽 축으로 몰리면 타이어 하중 민감도 때문에 총 접지력이 아주 조금 감소합니다.
+      const axleLoadGripFactor = clamp(
+        frontWeightRatio * frontAxleLoadFactor + staticRearWeightRatio * rearAxleLoadFactor,
+        0.88, 1.05, 1
+      );
+      const tireLoadSensitivity = clamp(vehicle.tireLoadSensitivity, 0.05, 0.25, 0.13);
+      const tireGrip = clamp(vehicle.tireGrip, 0.82, 1.18, 1.0);
+
+      // 5) 조향으로 요구되는 횡가속도를 계산합니다. 앞축 하중이 줄면 언더스티어가 조금 커집니다.
       const steeringCommand = (c.left ? 1 : 0) - (c.right ? 1 : 0);
       const steeringBlend = 1 - Math.exp(-dt * 10.5);
       p.steerInput = (Number(p.steerInput) || 0) + (steeringCommand - (Number(p.steerInput) || 0)) * steeringBlend;
-      const wheelBase = clamp(vehicle.wheelbase, 2.35, 4.8, 3.0) * vehicleScale;
-      const maxSteerAngle = clamp(vehicle.maxSteerAngle, 0.28, 0.58, 0.46);
       const steeringRatio = clamp(tune.steering / DEFAULT_TUNE.steering, 0.60, 1.45, 1);
+      const maxSteerAngle = clamp(vehicle.maxSteerAngle, 0.28, 0.58, 0.46);
+      const frontLoadSteerFactor = clamp(0.80 + 0.20 * frontAxleLoadFactor, 0.88, 1.04, 1);
       const roadWheelAngle = p.steerInput * maxSteerAngle * steeringRatio;
-      const requestedYawRate = (p.speed / wheelBase) * Math.tan(roadWheelAngle);
-      const tireGrip = clamp(vehicle.tireGrip, 0.82, 1.18, 1.0);
-      const availableLateralAccel = 9.81 * tireGrip * tune.grip * surfaceLateralGrip * 0.98;
-      const speedForGrip = Math.max(Math.abs(p.speed), 2.5);
-      const maxYawRate = availableLateralAccel / speedForGrip;
-      const actualYawRate = clamp(requestedYawRate, -maxYawRate, maxYawRate, 0);
+      const requestedYawRate = (p.speed / wheelBase) * Math.tan(roadWheelAngle) * frontLoadSteerFactor;
+      const requestedLateralAccel = Math.abs(p.speed * requestedYawRate);
+      const lateralLoadTransferRatio = clamp(
+        requestedLateralAccel * cgHeight / (trackWidth * GRAVITY), 0, 0.22, 0
+      );
+      const lateralLoadGripFactor = clamp(
+        1 - tireLoadSensitivity * (lateralLoadTransferRatio / 0.22) * 0.16,
+        0.94, 1, 1
+      );
+
+      // 6) 타이어 마찰원: 가속/제동과 코너링이 같은 접지력을 나눠 사용합니다.
+      // 다운포스는 수직하중을 더해 고속 접지력을 높이지만, 저속에서는 영향이 작습니다.
+      const availableTireAccel = GRAVITY * tireGrip * tune.grip * surfaceGrip
+        * (1 + downforceAccel / GRAVITY)
+        * axleLoadGripFactor * lateralLoadGripFactor;
+      const combinedTireDemand = Math.hypot(requestedTireLongAccel, requestedLateralAccel);
+      const frictionScale = combinedTireDemand > availableTireAccel && combinedTireDemand > 0.001
+        ? availableTireAccel / combinedTireDemand : 1;
+      const actualTireLongAccel = requestedTireLongAccel * frictionScale;
+      const actualLateralAccel = requestedLateralAccel * frictionScale;
+      const actualYawRate = requestedYawRate * frictionScale;
+      const signedAeroDrag = p.speed === 0 ? 0 : Math.sign(p.speed) * aeroDragAccel;
+      const netLongAccel = actualTireLongAccel - signedAeroDrag - rollingDragAccel;
+      p.speed += netLongAccel * dt;
+      if (Math.abs(p.speed) < 0.025 && !c.forward && !c.reverse) p.speed = 0;
       p.yaw += actualYawRate * dt;
 
-      // 접지 한계를 넘으면 앞 타이어가 코너 바깥으로 밀립니다.
-      // 페널티는 점진적으로 적용해 조작이 갑자기 끊기는 느낌을 줄입니다.
-      const requestedLateralAccel = Math.abs(p.speed * requestedYawRate);
-      const gripDemand = requestedLateralAccel / Math.max(0.1, availableLateralAccel);
-      if (gripDemand > 0.82 && Math.abs(p.speed) > 2.5) {
-        const scrub = Math.min(0.22, 0.025 + (gripDemand - 0.82) * 0.045);
-        p.speed *= Math.exp(-scrub * dt);
-      }
+      // 7) 동적 하중 이동을 다시 계산해 시각적 피치/롤과 타이어 사용률에 전달합니다.
+      const actualLongTransfer = clamp(actualTireLongAccel * cgHeight / (wheelBase * GRAVITY), -0.18, 0.18, 0);
+      p.frontLoadRatio = clamp(frontWeightRatio - actualLongTransfer, 0.30, 0.70, frontWeightRatio);
+      const signedLateralAccel = p.speed * actualYawRate;
+      const pitchTarget = clamp(netLongAccel * cgHeight / (wheelBase * GRAVITY) * 0.16, -0.055, 0.055, 0);
+      const rollTarget = clamp(-signedLateralAccel * cgHeight / (trackWidth * GRAVITY) * 0.24, -0.055, 0.055, 0);
+      const bodyBlend = 1 - Math.exp(-dt * 7.5);
+      p.bodyPitch = (Number(p.bodyPitch) || 0) + (pitchTarget - (Number(p.bodyPitch) || 0)) * bodyBlend;
+      p.bodyRoll = (Number(p.bodyRoll) || 0) + (rollTarget - (Number(p.bodyRoll) || 0)) * bodyBlend;
+      p.tireUtilization = clamp(combinedTireDemand / Math.max(0.1, availableTireAccel), 0, 1.5, 0);
+
       // The vehicle model faces local -Z, so the physics vector must use -sin(yaw).
       p.x -= Math.sin(p.yaw) * p.speed * dt;
       p.z -= Math.cos(p.yaw) * p.speed * dt;

@@ -1,8 +1,8 @@
 {
   "name": "apex-grid-racing",
-  "version": "4.3.2",
+  "version": "4.4.0",
   "private": true,
-  "description": "APEX GRID RACING: guided race setup with pre-room mode selection and synchronized room race-mode display",
+  "description": "APEX GRID RACING 4.4: tire friction circle, dynamic weight transfer and vehicle-specific aerodynamics",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

@@ -21,7 +21,15 @@
     "tireGrip": 1.0,
     "maxSteerAngle": 0.46,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1735,
+    "frontalArea": 2.42,
+    "dragCoefficient": 0.29,
+    "downforceCoefficient": 0.1,
+    "cgHeight": 0.55,
+    "frontWeightRatio": 0.58,
+    "trackWidth": 1.63,
+    "tireLoadSensitivity": 0.12
   },
   {
     "id": "tesla3",
@@ -45,7 +53,15 @@
     "tireGrip": 1.02,
     "maxSteerAngle": 0.45,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1840,
+    "frontalArea": 2.22,
+    "dragCoefficient": 0.23,
+    "downforceCoefficient": 0.12,
+    "cgHeight": 0.48,
+    "frontWeightRatio": 0.48,
+    "trackWidth": 1.58,
+    "tireLoadSensitivity": 0.13
   },
   {
     "id": "ioniq6",
@@ -69,7 +85,15 @@
     "tireGrip": 1.04,
     "maxSteerAngle": 0.45,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 2010,
+    "frontalArea": 2.24,
+    "dragCoefficient": 0.21,
+    "downforceCoefficient": 0.12,
+    "cgHeight": 0.49,
+    "frontWeightRatio": 0.5,
+    "trackWidth": 1.63,
+    "tireLoadSensitivity": 0.13
   },
   {
     "id": "ev6",
@@ -93,7 +117,15 @@
     "tireGrip": 0.99,
     "maxSteerAngle": 0.43,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 2050,
+    "frontalArea": 2.62,
+    "dragCoefficient": 0.28,
+    "downforceCoefficient": 0.11,
+    "cgHeight": 0.56,
+    "frontWeightRatio": 0.54,
+    "trackWidth": 1.63,
+    "tireLoadSensitivity": 0.12
   },
   {
     "id": "taycan",
@@ -117,7 +149,15 @@
     "tireGrip": 1.08,
     "maxSteerAngle": 0.47,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 2295,
+    "frontalArea": 2.35,
+    "dragCoefficient": 0.22,
+    "downforceCoefficient": 0.34,
+    "cgHeight": 0.49,
+    "frontWeightRatio": 0.51,
+    "trackWidth": 1.7,
+    "tireLoadSensitivity": 0.15
   },
   {
     "id": "supra",
@@ -141,7 +181,15 @@
     "tireGrip": 1.05,
     "maxSteerAngle": 0.48,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1520,
+    "frontalArea": 2.15,
+    "dragCoefficient": 0.3,
+    "downforceCoefficient": 0.38,
+    "cgHeight": 0.5,
+    "frontWeightRatio": 0.53,
+    "trackWidth": 1.6,
+    "tireLoadSensitivity": 0.15
   },
   {
     "id": "toyotaPriusHybrid",
@@ -166,7 +214,15 @@
     "tireGrip": 0.98,
     "maxSteerAngle": 0.43,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1480,
+    "frontalArea": 2.3,
+    "dragCoefficient": 0.24,
+    "downforceCoefficient": 0.1,
+    "cgHeight": 0.56,
+    "frontWeightRatio": 0.6,
+    "trackWidth": 1.57,
+    "tireLoadSensitivity": 0.11
   },
   {
     "id": "jeepWrangler",
@@ -190,7 +246,15 @@
     "tireGrip": 0.96,
     "maxSteerAngle": 0.39,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 2100,
+    "frontalArea": 2.75,
+    "dragCoefficient": 0.45,
+    "downforceCoefficient": 0.05,
+    "cgHeight": 0.69,
+    "frontWeightRatio": 0.52,
+    "trackWidth": 1.6,
+    "tireLoadSensitivity": 0.09
   },
   {
     "id": "mazdaMx5",
@@ -214,7 +278,15 @@
     "tireGrip": 1.03,
     "maxSteerAngle": 0.49,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1130,
+    "frontalArea": 1.95,
+    "dragCoefficient": 0.34,
+    "downforceCoefficient": 0.16,
+    "cgHeight": 0.46,
+    "frontWeightRatio": 0.52,
+    "trackWidth": 1.49,
+    "tireLoadSensitivity": 0.14
   },
   {
     "id": "eventTruck",
@@ -238,7 +310,15 @@
     "tireGrip": 0.9,
     "maxSteerAngle": 0.34,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 2800,
+    "frontalArea": 3.8,
+    "dragCoefficient": 0.42,
+    "downforceCoefficient": 0.04,
+    "cgHeight": 0.83,
+    "frontWeightRatio": 0.54,
+    "trackWidth": 1.86,
+    "tireLoadSensitivity": 0.08
   },
   {
     "id": "subaruWRX",
@@ -263,7 +343,15 @@
     "tireGrip": 1.06,
     "maxSteerAngle": 0.47,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1550,
+    "frontalArea": 2.3,
+    "dragCoefficient": 0.34,
+    "downforceCoefficient": 0.28,
+    "cgHeight": 0.53,
+    "frontWeightRatio": 0.59,
+    "trackWidth": 1.54,
+    "tireLoadSensitivity": 0.14
   },
   {
     "id": "bmwM4",
@@ -287,7 +375,15 @@
     "tireGrip": 1.05,
     "maxSteerAngle": 0.46,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1725,
+    "frontalArea": 2.25,
+    "dragCoefficient": 0.3,
+    "downforceCoefficient": 0.42,
+    "cgHeight": 0.5,
+    "frontWeightRatio": 0.52,
+    "trackWidth": 1.62,
+    "tireLoadSensitivity": 0.15
   },
   {
     "id": "nissanGtr",
@@ -311,7 +407,15 @@
     "tireGrip": 1.07,
     "maxSteerAngle": 0.45,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1760,
+    "frontalArea": 2.35,
+    "dragCoefficient": 0.26,
+    "downforceCoefficient": 0.5,
+    "cgHeight": 0.52,
+    "frontWeightRatio": 0.54,
+    "trackWidth": 1.6,
+    "tireLoadSensitivity": 0.16
   },
   {
     "id": "corvetteC8",
@@ -335,7 +439,15 @@
     "tireGrip": 1.08,
     "maxSteerAngle": 0.48,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1650,
+    "frontalArea": 2.1,
+    "dragCoefficient": 0.29,
+    "downforceCoefficient": 0.56,
+    "cgHeight": 0.46,
+    "frontWeightRatio": 0.4,
+    "trackWidth": 1.6,
+    "tireLoadSensitivity": 0.16
   },
   {
     "id": "mustangDarkHorse",
@@ -359,6 +471,14 @@
     "tireGrip": 1.02,
     "maxSteerAngle": 0.44,
     "handlingNote": "휠베이스·조향각·타이어 접지력에 따른 속도별 언더스티어",
-    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%"
+    "collisionBasis": "visible geometry envelope + 0.20m length clearance; +0.50m width allowance; server OBB 98%",
+    "massKg": 1800,
+    "frontalArea": 2.35,
+    "dragCoefficient": 0.35,
+    "downforceCoefficient": 0.32,
+    "cgHeight": 0.55,
+    "frontWeightRatio": 0.53,
+    "trackWidth": 1.62,
+    "tireLoadSensitivity": 0.14
   }
 ]
