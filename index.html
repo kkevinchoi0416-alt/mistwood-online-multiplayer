@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#081b1b" />
-<title>MISTWOOD ONLINE · Multiplayer Forest Drive</title>
+<title>MISTWOOD ONLINE · Multiplayer Forest Drive V3.7</title>
 <style>
 :root{--bg:#071817;--panel:rgba(7,25,25,.88);--line:rgba(196,236,220,.17);--mint:#a7f3ce;--gold:#ffe08a;--red:#ff7777;--text:#f4fff9;--muted:#a9c5b8}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10271e;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif}button,input{font:inherit}button{cursor:pointer}#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
@@ -531,6 +531,24 @@ let lastInputAt = 0;
 let toastTimer = null;
 let cameraInitialized = false;
 let lastRaceHudUpdate = 0;
+// 렌더링 부담이 큰 UI와 오디오 갱신은 화면 프레임마다 실행하지 않습니다.
+let lastDashboardUiAt = 0;
+let lastEngineAudioUiAt = 0;
+let lastOnlineListUiAt = 0;
+let lastTrackMapDrawAt = 0;
+let lastRadarDrawAt = 0;
+let lastShowroomRenderAt = 0;
+let performanceFrameCount = 0;
+let performanceSampleAt = 0;
+let performanceBadSamples = 0;
+let performanceGoodSamples = 0;
+let adaptivePerformanceStep = 0;
+const ADAPTIVE_PERFORMANCE_LEVELS = [
+ {pixel:1.00,forest:1.00},
+ {pixel:.88,forest:.88},
+ {pixel:.76,forest:.74},
+ {pixel:.66,forest:.60}
+];
 const CAMERA_MODES = [
  {id:'chase',label:'후방 추적',fov:64},
  {id:'hood',label:'보닛',fov:72},
@@ -538,10 +556,10 @@ const CAMERA_MODES = [
 ];
 let cameraMode = 'chase';
 const GRAPHICS_PRESETS = {
- performance:{label:'성능',pixelRatio:1.0,shadows:false,trees:1100,fogFar:560},
- balanced:{label:'균형',pixelRatio:1.25,shadows:true,trees:2600,fogFar:760},
- quality:{label:'고품질',pixelRatio:1.5,shadows:true,trees:3900,fogFar:920},
- ultra:{label:'최고',pixelRatio:1.8,shadows:true,trees:5200,fogFar:1080}
+ performance:{label:'성능',pixelRatio:.82,shadows:false,shadowMapSize:512,trees:1100,fogFar:500},
+ balanced:{label:'균형',pixelRatio:1.00,shadows:false,shadowMapSize:512,trees:2600,fogFar:680},
+ quality:{label:'고품질',pixelRatio:1.18,shadows:true,shadowMapSize:1024,trees:3900,fogFar:850},
+ ultra:{label:'최고',pixelRatio:1.38,shadows:true,shadowMapSize:1536,trees:5200,fogFar:980}
 };
 let graphicsQuality = 'balanced';
 let sunLight = null;
@@ -684,14 +702,61 @@ function setCameraMode(mode){
 }
 function cycleCamera(direction=1){const index=CAMERA_MODES.findIndex(item=>item.id===cameraMode);setCameraMode(CAMERA_MODES[(index+direction+CAMERA_MODES.length)%CAMERA_MODES.length].id);}
 function getQualityConfig(){return GRAPHICS_PRESETS[graphicsQuality]||GRAPHICS_PRESETS.balanced;}
+function applyRendererResolution(){
+ if(!renderer)return;
+ const cfg=getQualityConfig(),level=ADAPTIVE_PERFORMANCE_LEVELS[adaptivePerformanceStep]||ADAPTIVE_PERFORMANCE_LEVELS[0];
+ const ratio=Math.max(.62,Math.min(devicePixelRatio||1,cfg.pixelRatio)*level.pixel);
+ renderer.setPixelRatio(ratio);
+ renderer.setSize(innerWidth,innerHeight,false);
+}
+function applyForestInstanceScale(){
+ const meshes=forestGroup?.userData?.lodMeshes;
+ if(!meshes)return;
+ const level=ADAPTIVE_PERFORMANCE_LEVELS[adaptivePerformanceStep]||ADAPTIVE_PERFORMANCE_LEVELS[0];
+ for(const mesh of meshes){
+  const full=Number(mesh.userData.fullInstanceCount??mesh.count)||0;
+  mesh.count=Math.max(0,Math.min(full,Math.floor(full*level.forest)));
+ }
+}
+function applyAdaptivePerformanceLevel(){
+ applyRendererResolution();
+ applyForestInstanceScale();
+ const label=el('graphicsQualityLabel');
+ if(label){const cfg=getQualityConfig();label.textContent=cfg.label+(adaptivePerformanceStep?' · 자동 최적화':'');}
+}
+function updateAdaptivePerformance(now){
+ performanceFrameCount++;
+ if(!performanceSampleAt){performanceSampleAt=now;return;}
+ const elapsed=now-performanceSampleAt;
+ if(elapsed<2400)return;
+ const fps=performanceFrameCount*1000/elapsed;
+ performanceFrameCount=0;performanceSampleAt=now;
+ // 실제 레이스/관전 중에만 자동 품질 보정을 수행합니다.
+ if(!roomStarted&&!spectatorMode){performanceBadSamples=0;performanceGoodSamples=0;return;}
+ if(fps<39){performanceBadSamples++;performanceGoodSamples=0;}
+ else if(fps>54){performanceGoodSamples++;performanceBadSamples=0;}
+ else{performanceBadSamples=0;performanceGoodSamples=0;}
+ if(performanceBadSamples>=2&&adaptivePerformanceStep<ADAPTIVE_PERFORMANCE_LEVELS.length-1){
+  adaptivePerformanceStep++;performanceBadSamples=0;applyAdaptivePerformanceLevel();
+ }else if(performanceGoodSamples>=6&&adaptivePerformanceStep>0){
+  adaptivePerformanceStep--;performanceGoodSamples=0;applyAdaptivePerformanceLevel();
+ }
+}
 function applyGraphicsQuality(rebuildForest=true){
- const cfg=getQualityConfig();
- if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio||1,cfg.pixelRatio));renderer.shadowMap.enabled=cfg.shadows&&innerWidth>700;}
- if(sunLight){sunLight.castShadow=cfg.shadows&&innerWidth>700;sunLight.shadow.needsUpdate=true;}
+ const cfg=getQualityConfig();adaptivePerformanceStep=0;performanceBadSamples=0;performanceGoodSamples=0;
+ if(renderer){
+  applyRendererResolution();
+  renderer.shadowMap.enabled=cfg.shadows&&innerWidth>700;
+ }
+ if(sunLight){
+  sunLight.castShadow=cfg.shadows&&innerWidth>700;
+  const mapSize=cfg.shadowMapSize||1024;sunLight.shadow.mapSize.set(mapSize,mapSize);sunLight.shadow.needsUpdate=true;
+ }
  if(scene?.fog)scene.fog.far=cfg.fogFar;
  el('graphicsQualityLabel').textContent=cfg.label;
  document.querySelectorAll('[data-quality]').forEach(btn=>btn.classList.toggle('active',btn.dataset.quality===graphicsQuality));
  if(rebuildForest&&scene&&THREE)buildForestTrack();
+ applyAdaptivePerformanceLevel();
  safeStore('mistwood-graphics-quality',graphicsQuality);
 }
 function applyHudVisibility(){
@@ -805,6 +870,7 @@ function playImpactSfx(){
 }
 let lastCollisionSoundCount=-1;
 function updateEngineAudio(){
+ const uiNow=performance.now();if(uiNow-lastEngineAudioUiAt<50)return;lastEngineAudioUiAt=uiNow;
  if(!soundEnabled||!audioContext||audioContext.state!=='running')return;
  const me=latestPlayers.find(p=>p.id===localPlayerId);
  if(!me||!roomStarted||replayMode){silenceVehicleAudio(.09);lastCollisionSoundCount=-1;return;}
@@ -868,7 +934,7 @@ function bindShowroomInput(){const canvas=el('garagePreviewCanvas');if(!canvas||
  const end=()=>showroomPointer=null;canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
  canvas.addEventListener('wheel',e=>{e.preventDefault();showroomZoom=Math.max(.78,Math.min(1.28,showroomZoom+(e.deltaY<0?.04:-.04)));if(showroomCamera)showroomCamera.position.set(7.3/showroomZoom,4/showroomZoom,-8.3/showroomZoom);},{passive:false});
 }
-function tickShowroom(dt){if(!showroomRenderer||!showroomScene||!showroomCamera||!showroomModel||document.hidden||el('startOverlay')?.style.display==='none')return;if(!showroomPointer)showroomModel.rotation.y+=dt*.18;showroomRenderer.render(showroomScene,showroomCamera);}
+function tickShowroom(dt){const now=performance.now();if(now-lastShowroomRenderAt<33)return;if(!showroomRenderer||!showroomScene||!showroomCamera||!showroomModel||document.hidden||el('startOverlay')?.style.display==='none')return;lastShowroomRenderAt=now;if(!showroomPointer)showroomModel.rotation.y+=Math.min(.05,dt)*.18;showroomRenderer.render(showroomScene,showroomCamera);}
 
 function captureReplaySnapshot(players,race){
  if(!race||!['countdown','running'].includes(race.status)||!Array.isArray(players)||!players.length)return;
@@ -894,6 +960,7 @@ function tickReplay(){if(!replayMode||!replayBuffer.length)return;const now=perf
 
 function radarRoundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function drawProximityRadar(players=latestPlayers){
+ const now=performance.now();if(now-lastRadarDrawAt<100)return;lastRadarDrawAt=now;
  const canvas=el('proximityRadar');if(!canvas||!canvas.getContext)return;const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,r=92,range=42;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(cx,cy);ctx.fillStyle='rgba(2,15,15,.74)';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(167,243,206,.28)';ctx.lineWidth=1;
  for(const ring of [.33,.66,1]){ctx.beginPath();ctx.arc(0,0,r*ring,0,Math.PI*2);ctx.stroke();}ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r,0);ctx.moveTo(0,-r);ctx.lineTo(0,r);ctx.stroke();
@@ -1049,6 +1116,7 @@ function sampleTrackForMap(track, steps=12){
  return out;
 }
 function drawTrackMap(players){
+ const now=performance.now();if(now-lastTrackMapDrawAt<100)return;lastTrackMapDrawAt=now;
  const canvas=el('trackMapCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const map=TRACK_BY_ID.get(currentMapId)||TRACKS[0];
@@ -1116,6 +1184,7 @@ function updateDashBattery(dt, powerKw, brake, speedKmh, hybridMode){
  }
 }
 function updateRacingDashboard(){
+ const uiNow=performance.now();if(uiNow-lastDashboardUiAt<90)return;lastDashboardUiAt=uiNow;
  if(!roomStarted)return;
  const me=latestPlayers.find(p=>p.id===localPlayerId);if(!me)return;
  const vehicle=VEHICLES.find(v=>v.id===me.vehicleId)||VEHICLES[0];
@@ -1382,7 +1451,7 @@ document.querySelectorAll('[data-hud-toggle]').forEach(input=>input.addEventList
 el('hudScaleSlider').addEventListener('input',e=>applyHudScale(Number(e.target.value)/100));el('hudResetBtn').addEventListener('click',()=>{resetHudLayout();applyHudPreset('full');});el('hudCompactBtn').addEventListener('click',()=>applyHudPreset('compact'));el('hudFullBtn').addEventListener('click',()=>applyHudPreset('full'));
 document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio,{passive:true});
 
-setInterval(()=>{if(roomStarted&&!spectatorMode&&socket?.readyState===WebSocket.OPEN&&raceState){updateRaceHud(latestPlayers,raceState);updateBoostHudDisplay();}if(roomStarted&&!spectatorMode&&socket?.readyState===WebSocket.OPEN&&Date.now()-lastInputAt>28){send({type:'input',controls});lastInputAt=Date.now();}},33);
+setInterval(()=>{if(roomStarted&&!spectatorMode&&socket?.readyState===WebSocket.OPEN&&raceState)updateBoostHudDisplay();if(roomStarted&&!spectatorMode&&socket?.readyState===WebSocket.OPEN&&Date.now()-lastInputAt>28){send({type:'input',controls});lastInputAt=Date.now();}},33);
 
 el('mapSelect').addEventListener('change',()=>chooseMap(el('mapSelect').value));
 el('advancedToggle').addEventListener('click',()=>{isAdvancedTuning=!isAdvancedTuning;el('tuningAdvanced').style.display=isAdvancedTuning?'grid':'none';el('advancedToggle').textContent=isAdvancedTuning?'고급 튜닝 접기':'고급 튜닝 펼치기 (추가 4개 설정)';});
@@ -2287,7 +2356,7 @@ function initScene(){
  const quality=getQualityConfig();renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,quality.pixelRatio));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality.shadows&&innerWidth>700;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;
  scene.add(new THREE.HemisphereLight(0xdff7ec,0x26372c,2.0));
- sunLight=new THREE.DirectionalLight(0xffefcf,2.15);sunLight.position.set(-180,260,-160);sunLight.castShadow=quality.shadows&&innerWidth>700;sunLight.shadow.mapSize.set(2048,2048);sunLight.shadow.camera.left=-360;sunLight.shadow.camera.right=360;sunLight.shadow.camera.top=360;sunLight.shadow.camera.bottom=-360;scene.add(sunLight);scene.fog.far=quality.fogFar;
+ sunLight=new THREE.DirectionalLight(0xffefcf,2.15);sunLight.position.set(-180,260,-160);sunLight.castShadow=quality.shadows&&innerWidth>700;sunLight.shadow.mapSize.set(quality.shadowMapSize||1024,quality.shadowMapSize||1024);sunLight.shadow.camera.left=-300;sunLight.shadow.camera.right=300;sunLight.shadow.camera.top=300;sunLight.shadow.camera.bottom=-300;scene.add(sunLight);scene.fog.far=quality.fogFar;
  const floorTexture=createForestFloorTexture();
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1800),new THREE.MeshStandardMaterial({color:0xe0e6cf,map:floorTexture,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
  buildForestTrack();
@@ -2341,12 +2410,18 @@ function makeSelectedTrack(track){
   edge.push(edge[0].clone());
   trackGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edge),edgeMat));
  }
- // 차선 표시는 닫힌 코스의 마지막 구간부터 첫 구간까지도 같은 간격으로 이어집니다.
- const dashMat=new THREE.MeshStandardMaterial({color:0xf5e9be,emissive:0x332a15,roughness:.7});
+ // 차선 표시는 단일 InstancedMesh로 묶어 도로의 draw call을 크게 줄입니다.
+ const dashMat=new THREE.MeshLambertMaterial({color:0xf5e9be,emissive:0x332a15});
+ const dashGeo=new THREE.BoxGeometry(.18,.035,3),dashDummy=new THREE.Object3D(),dashTransforms=[];
  let distanceSinceDash=0;
  for(let i=0;i<count;i++){
   const a=samples[i],b=samples[(i+1)%count],dx=b.x-a.x,dz=b.z-a.z,step=Math.hypot(dx,dz);distanceSinceDash+=step;
-  if(distanceSinceDash>=13){distanceSinceDash=0;const dash=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,3),dashMat);dash.position.set(b.x,.065,b.z);dash.rotation.y=Math.atan2(dx,dz);trackGroup.add(dash);}
+  if(distanceSinceDash>=13){distanceSinceDash=0;dashTransforms.push({x:b.x,z:b.z,yaw:Math.atan2(dx,dz)});}
+ }
+ if(dashTransforms.length){
+  const dashBatch=new THREE.InstancedMesh(dashGeo,dashMat,dashTransforms.length);
+  for(let i=0;i<dashTransforms.length;i++){const d=dashTransforms[i];dashDummy.position.set(d.x,.065,d.z);dashDummy.rotation.set(0,d.yaw,0);dashDummy.scale.set(1,1,1);dashDummy.updateMatrix();dashBatch.setMatrixAt(i,dashDummy.matrix);}
+  dashBatch.count=dashTransforms.length;dashBatch.instanceMatrix.needsUpdate=true;trackGroup.add(dashBatch);
  }
  // 시작/결승선은 첫 지점의 접선 방향을 사용하므로 폐곡선 연결부와 일치합니다.
  const p=samples[0],next=samples[1],before=samples[count-1],yaw=Math.atan2(next.x-before.x,next.z-before.z);
@@ -2364,23 +2439,52 @@ function buildForestTrack(){
  trackGroup=new THREE.Group();forestGroup=new THREE.Group();scene.add(trackGroup);scene.add(forestGroup);
  const samples=sampleTrackForDrawing(map);makeSelectedTrack(map);
  const halfWidth=(Number(map.width)||22)*.5;
+ // 숲 오브젝트 도로 이격 검사는 모든 트랙 선분을 매번 훑지 않고 공간 격자로 조회합니다.
+ // 후보 지점이 수십만 번 검사되어도 트랙 전체 길이에 비례하는 반복 계산을 피합니다.
+ const pathGridSize=48,pathSegmentGrid=new Map();
+ for(let i=0;i<samples.length;i++){
+  const a=samples[i],b=samples[(i+1)%samples.length];
+  const segment={ax:a.x,az:a.z,dx:b.x-a.x,dz:b.z-a.z,lenSq:(b.x-a.x)**2+(b.z-a.z)**2};
+  const minX=Math.floor(Math.min(a.x,b.x)/pathGridSize),maxX=Math.floor(Math.max(a.x,b.x)/pathGridSize);
+  const minZ=Math.floor(Math.min(a.z,b.z)/pathGridSize),maxZ=Math.floor(Math.max(a.z,b.z)/pathGridSize);
+  for(let gx=minX;gx<=maxX;gx++)for(let gz=minZ;gz<=maxZ;gz++){
+   const key=`${gx},${gz}`;let bucket=pathSegmentGrid.get(key);if(!bucket){bucket=[];pathSegmentGrid.set(key,bucket);}bucket.push(segment);
+  }
+ }
+ function distanceToPathFast(x,z){
+  const gx=Math.floor(x/pathGridSize),gz=Math.floor(z/pathGridSize);let bestSq=Infinity;
+  const visit=(cx,cz)=>{const bucket=pathSegmentGrid.get(`${cx},${cz}`);if(!bucket)return;for(const seg of bucket){
+   const t=seg.lenSq>1e-8?Math.max(0,Math.min(1,((x-seg.ax)*seg.dx+(z-seg.az)*seg.dz)/seg.lenSq)):0;
+   const ex=x-(seg.ax+seg.dx*t),ez=z-(seg.az+seg.dz*t),d=ex*ex+ez*ez;if(d<bestSq)bestSq=d;
+  }};
+  for(let ring=0;ring<=8;ring++){
+   if(ring===0)visit(gx,gz);
+   else{
+    for(let ox=-ring;ox<=ring;ox++){visit(gx+ox,gz-ring);visit(gx+ox,gz+ring);}
+    for(let oz=-ring+1;oz<ring;oz++){visit(gx-ring,gz+oz);visit(gx+ring,gz+oz);}
+   }
+   const lowerBound=Math.max(0,(ring-1)*pathGridSize);
+   if(bestSq<Infinity&&ring>=2&&bestSq<=lowerBound*lowerBound)break;
+  }
+  return bestSq<Infinity?Math.sqrt(bestSq):Infinity;
+ }
  const quality=getQualityConfig();
  const treeLimit=quality.trees;
  const density=Math.max(.2,treeLimit/5200);
- const shrubLimit=Math.round(4600*density);
- const fernLimit=Math.round(2100*density);
- const rockLimit=Math.round(850*density);
- const logLimit=Math.round(430*density);
- const grassLimit=Math.round(15000*density);
- const mushroomLimit=Math.round(340*density);
+ const shrubLimit=Math.round(2600*density);
+ const fernLimit=Math.round(1250*density);
+ const rockLimit=Math.round(500*density);
+ const logLimit=Math.round(220*density);
+ const grassLimit=Math.round(3200*density);
+ const mushroomLimit=Math.round(180*density);
 
  // ---------- 공용 재질 및 InstancedMesh ----------
  // 같은 종류의 자연 오브젝트는 InstancedMesh로 묶어 draw call을 제한합니다.
- const trunkMat=new THREE.MeshStandardMaterial({color:0x59412c,roughness:1});
- const pineMatA=new THREE.MeshStandardMaterial({color:0x1d5738,roughness:1});
- const pineMatB=new THREE.MeshStandardMaterial({color:0x2b6942,roughness:1});
- const broadMat=new THREE.MeshStandardMaterial({color:0x356d43,roughness:1});
- const broadMat2=new THREE.MeshStandardMaterial({color:0x477c49,roughness:1});
+ const trunkMat=new THREE.MeshLambertMaterial({color:0x59412c,roughness:1});
+ const pineMatA=new THREE.MeshLambertMaterial({color:0x1d5738,roughness:1});
+ const pineMatB=new THREE.MeshLambertMaterial({color:0x2b6942,roughness:1});
+ const broadMat=new THREE.MeshLambertMaterial({color:0x356d43,roughness:1});
+ const broadMat2=new THREE.MeshLambertMaterial({color:0x477c49,roughness:1});
  const pineTrunkGeo=new THREE.CylinderGeometry(.22,.36,4.2,7);
  const pineLowerGeo=new THREE.ConeGeometry(2.65,6.1,8);
  const pineUpperGeo=new THREE.ConeGeometry(2.22,7.4,8);
@@ -2394,16 +2498,16 @@ function buildForestTrack(){
  const broadCrownB=new THREE.InstancedMesh(broadCrownGeo,broadMat2,treeLimit);
 
  const bushGeo=new THREE.IcosahedronGeometry(1,1);
- const bushMatA=new THREE.MeshStandardMaterial({color:0x285c36,roughness:1});
- const bushMatB=new THREE.MeshStandardMaterial({color:0x47733c,roughness:1});
+ const bushMatA=new THREE.MeshLambertMaterial({color:0x285c36,roughness:1});
+ const bushMatB=new THREE.MeshLambertMaterial({color:0x47733c,roughness:1});
  const bushes=new THREE.InstancedMesh(bushGeo,bushMatA,shrubLimit*2);
  const bushHighlights=new THREE.InstancedMesh(bushGeo,bushMatB,shrubLimit);
 
  const rockGeo=new THREE.DodecahedronGeometry(1,1);
- const rockMat=new THREE.MeshStandardMaterial({color:0x777c70,roughness:1});
+ const rockMat=new THREE.MeshLambertMaterial({color:0x777c70,roughness:1});
  const rocks=new THREE.InstancedMesh(rockGeo,rockMat,rockLimit);
  const logGeo=new THREE.CylinderGeometry(.24,.34,4.4,8);
- const logMat=new THREE.MeshStandardMaterial({color:0x57432e,roughness:1});
+ const logMat=new THREE.MeshLambertMaterial({color:0x57432e,roughness:1});
  const logs=new THREE.InstancedMesh(logGeo,logMat,logLimit);
 
  function makeLeafBladeGeometry(width,height){
@@ -2416,20 +2520,20 @@ function buildForestTrack(){
   g.setIndex([0,1,2,3,4,5,6,7,8]);g.computeVertexNormals();return g;
  }
  const fernGeo=makeLeafBladeGeometry(.42,1.15);
- const fernMat=new THREE.MeshStandardMaterial({color:0x397748,roughness:1,side:THREE.DoubleSide});
- const fernTipsMat=new THREE.MeshStandardMaterial({color:0x62945a,roughness:1,side:THREE.DoubleSide});
+ const fernMat=new THREE.MeshLambertMaterial({color:0x397748,roughness:1,side:THREE.DoubleSide});
+ const fernTipsMat=new THREE.MeshLambertMaterial({color:0x62945a,roughness:1,side:THREE.DoubleSide});
  const fernBlades=new THREE.InstancedMesh(fernGeo,fernMat,fernLimit*7);
  const fernTips=new THREE.InstancedMesh(fernGeo,fernTipsMat,fernLimit*3);
  const grassGeo=makeLeafBladeGeometry(.12,.48);
- const grassMat=new THREE.MeshStandardMaterial({color:0x68874b,roughness:1,side:THREE.DoubleSide});
- const grassAltMat=new THREE.MeshStandardMaterial({color:0x9b9a55,roughness:1,side:THREE.DoubleSide});
+ const grassMat=new THREE.MeshLambertMaterial({color:0x68874b,roughness:1,side:THREE.DoubleSide});
+ const grassAltMat=new THREE.MeshLambertMaterial({color:0x9b9a55,roughness:1,side:THREE.DoubleSide});
  const grass=new THREE.InstancedMesh(grassGeo,grassMat,grassLimit*4);
  const grassAlt=new THREE.InstancedMesh(grassGeo,grassAltMat,grassLimit);
 
  const mushroomStemGeo=new THREE.CylinderGeometry(.045,.07,.25,6);
  const mushroomCapGeo=new THREE.SphereGeometry(.15,8,6);
- const mushroomStemMat=new THREE.MeshStandardMaterial({color:0xe0d7b5,roughness:1});
- const mushroomCapMat=new THREE.MeshStandardMaterial({color:0xb9573d,roughness:.9});
+ const mushroomStemMat=new THREE.MeshLambertMaterial({color:0xe0d7b5,roughness:1});
+ const mushroomCapMat=new THREE.MeshLambertMaterial({color:0xb9573d,roughness:.9});
  const mushroomStems=new THREE.InstancedMesh(mushroomStemGeo,mushroomStemMat,mushroomLimit);
  const mushroomCaps=new THREE.InstancedMesh(mushroomCapGeo,mushroomCapMat,mushroomLimit);
 
@@ -2442,7 +2546,7 @@ function buildForestTrack(){
  const cellSize=6.0,spatial=new Map();
  const cellKey=(x,z)=>`${Math.floor(x/cellSize)},${Math.floor(z/cellSize)}`;
  function canReserve(x,z,roadRadius,collisionRadius,margin=1.25){
-  if(distanceToPath(x,z,samples)<halfWidth+roadRadius+margin)return false;
+  if(distanceToPathFast(x,z)<halfWidth+roadRadius+margin)return false;
   const gx=Math.floor(x/cellSize),gz=Math.floor(z/cellSize);
   for(let ix=gx-2;ix<=gx+2;ix++)for(let iz=gz-2;iz<=gz+2;iz++){
    const bucket=spatial.get(`${ix},${iz}`);if(!bucket)continue;
@@ -2623,7 +2727,7 @@ function buildForestTrack(){
  // 풀은 자연스러운 겹침이 가능한 지표 식생이라 서로의 충돌 반경을 예약하지 않습니다.
  function addGrass(x,z,scale,alt=false){
   if(grassCount>=grassLimit)return false;
-  if(distanceToPath(x,z,samples)<halfWidth+.95)return false;
+  if(distanceToPathFast(x,z)<halfWidth+.95)return false;
   const n=grassCount++;
   for(let k=0;k<4;k++){
    const a=k*Math.PI*.5+Math.random()*.4;
@@ -2647,7 +2751,7 @@ function buildForestTrack(){
   mushroomTries++;const node=pathNodes[(Math.random()*pathNodes.length)|0];if(!node)break;
   const side=Math.random()<.5?-1:1,lateral=halfWidth+4+Math.random()*45,jitter=(Math.random()-.5)*4;
   const x=node.x+node.nx*side*lateral+node.tx*jitter,z=node.z+node.nz*side*lateral+node.tz*jitter;
-  if(distanceToPath(x,z,samples)<halfWidth+1.7)continue;
+  if(distanceToPathFast(x,z)<halfWidth+1.7)continue;
   const n=mushroomCount++,s=.65+Math.random()*.8;
   dummy.position.set(x,.12*s,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);dummy.scale.setScalar(s);dummy.updateMatrix();mushroomStems.setMatrixAt(n,dummy.matrix);
   dummy.position.set(x,.28*s,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);dummy.scale.set(s,s*.62,s);dummy.updateMatrix();mushroomCaps.setMatrixAt(n,dummy.matrix);
@@ -2665,16 +2769,19 @@ function buildForestTrack(){
  for(const mesh of instances){
   if(mesh.instanceMatrix)mesh.instanceMatrix.needsUpdate=true;
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-  mesh.castShadow=false;mesh.receiveShadow=true;
+  mesh.castShadow=false;mesh.receiveShadow=false;
   mesh.frustumCulled=true;
+  mesh.userData.fullInstanceCount=mesh.count;
   if(typeof mesh.computeBoundingSphere==='function')mesh.computeBoundingSphere();
   forestGroup.add(mesh);
  }
  // 먼 배경의 능선과 안개가 수목의 층을 이어 주어 숲이 끝없이 이어지는 느낌을 줍니다.
- const mountains=new THREE.Mesh(new THREE.CylinderGeometry(700,780,95,64,1,true),new THREE.MeshStandardMaterial({color:0x3f6246,side:THREE.BackSide,roughness:1}));
+ const mountains=new THREE.Mesh(new THREE.CylinderGeometry(700,780,95,64,1,true),new THREE.MeshLambertMaterial({color:0x3f6246,side:THREE.BackSide,roughness:1}));
  mountains.position.y=13;mountains.receiveShadow=true;forestGroup.add(mountains);
  forestGroup.userData.treeCount=pineCount+broadCount;
+ forestGroup.userData.lodMeshes=instances;
  forestGroup.userData.forestStats={pineCount,broadCount,bushCount,rockCount,logCount,fernCount,grassCount,mushroomCount};
+ applyForestInstanceScale();
 }
 function createNameSprite(name){
  const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(4,20,19,.78)';roundRect(ctx,12,16,488,96,28);ctx.fill();ctx.strokeStyle='rgba(167,243,206,.65)';ctx.lineWidth=4;roundRect(ctx,12,16,488,96,28);ctx.stroke();ctx.fillStyle='#eafff4';ctx.font='bold 42px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name.slice(0,18),256,64);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(7.5,1.9,1);sprite.position.y=5.0;return sprite;
@@ -2703,7 +2810,7 @@ function getBoostSmokeTexture(){
 // 각 레이서에게 고정 개수의 연기 파티클을 준비해, 경기 중 매 프레임 새 오브젝트를 만들지 않습니다.
 function createBoostSmokeEmitter(root){
  const texture=getBoostSmokeTexture();
- const particles=Array.from({length:26},()=>{
+ const particles=Array.from({length:18},()=>{
   const material=new THREE.SpriteMaterial({map:texture,color:0xd3dcda,transparent:true,opacity:0,depthWrite:false});
   const sprite=new THREE.Sprite(material);sprite.visible=false;sprite.renderOrder=4;scene.add(sprite);
   return {sprite,velocity:new THREE.Vector3(),age:0,life:1,baseScale:.5,active:false};
@@ -2745,7 +2852,7 @@ function spawnBoostSmokePuff(root,emitter,now){
 function updateBoostSmoke(root,dt,now){
  const emitter=root?.userData?.boostSmoke;if(!emitter)return;
  if((root.userData.boostUntilPerf||0)>now&&now>=emitter.nextEmitAt){
-  spawnBoostSmokePuff(root,emitter,now);emitter.nextEmitAt=now+43;
+  spawnBoostSmokePuff(root,emitter,now);emitter.nextEmitAt=now+55;
  }
  for(const particle of emitter.particles){
   if(!particle.active)continue;
@@ -2760,8 +2867,8 @@ function updateBoostSmoke(root,dt,now){
 }
 
 function createTireEffects(root){
- const geometry=new THREE.PlaneGeometry(.16,.72);const marks=Array.from({length:24},()=>{const material=new THREE.MeshBasicMaterial({color:0x111716,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});const mesh=new THREE.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.visible=false;mesh.renderOrder=3;scene.add(mesh);return {mesh,material,life:0,maxLife:8,active:false};});
- const texture=getBoostSmokeTexture();const particles=Array.from({length:6},()=>{const material=new THREE.SpriteMaterial({map:texture,color:0xb8c0b9,transparent:true,opacity:0,depthWrite:false});const sprite=new THREE.Sprite(material);sprite.visible=false;sprite.renderOrder=4;scene.add(sprite);return {sprite,velocity:new THREE.Vector3(),age:0,life:1,active:false,baseScale:.32};});
+ const geometry=new THREE.PlaneGeometry(.16,.72);const marks=Array.from({length:16},()=>{const material=new THREE.MeshBasicMaterial({color:0x111716,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});const mesh=new THREE.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.visible=false;mesh.renderOrder=3;scene.add(mesh);return {mesh,material,life:0,maxLife:8,active:false};});
+ const texture=getBoostSmokeTexture();const particles=Array.from({length:4},()=>{const material=new THREE.SpriteMaterial({map:texture,color:0xb8c0b9,transparent:true,opacity:0,depthWrite:false});const sprite=new THREE.Sprite(material);sprite.visible=false;sprite.renderOrder=4;scene.add(sprite);return {sprite,velocity:new THREE.Vector3(),age:0,life:1,active:false,baseScale:.32};});
  root.userData.tireEffects={marks,particles,nextMarkAt:0,nextSmokeAt:0,index:0,sharedGeometry:geometry};
 }
 function disposeTireEffects(root){const fx=root?.userData?.tireEffects;if(!fx)return;for(const item of fx.marks){scene?.remove(item.mesh);item.material.dispose();}for(const item of fx.particles){scene?.remove(item.sprite);item.sprite.material.dispose();}fx.sharedGeometry.dispose();root.userData.tireEffects=null;}
@@ -2862,17 +2969,23 @@ function syncPlayerVisuals(players,snap=false){
    entry.root.traverse(o=>{if(o.isSprite)o.material.map?.dispose();});remotePlayers.delete(id);
   }
  }
- const list=players.slice().sort((a,b)=>(a.position||99)-(b.position||99)).map(p=>`<div>${p.position||'-'}. ${p.host?'👑 ':''}${escapeHtml(p.name)}${p.id===localPlayerId?' (나)':''}</div>`).join('');
- el('onlineList').innerHTML=list;el('driverCount').textContent=`${players.length}/8`;
+ const rosterNow=performance.now();
+ if(rosterNow-lastOnlineListUiAt>=500){
+  lastOnlineListUiAt=rosterNow;
+  const list=players.slice().sort((a,b)=>(a.position||99)-(b.position||99)).map(p=>`<div>${p.position||'-'}. ${p.host?'👑 ':''}${escapeHtml(p.name)}${p.id===localPlayerId?' (나)':''}</div>`).join('');
+  el('onlineList').innerHTML=list;el('driverCount').textContent=`${players.length}/8`;
+ }
 }
 function lerpAngle(a,b,t){let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t;}
 function animate(){requestAnimationFrame(animate);
- // 계기판/랩 HUD는 3D 엔진 렌더러 상태와 독립적으로 계속 갱신합니다.
- if(raceState&&performance.now()-lastRaceHudUpdate>120){updateRaceHud(latestPlayers,raceState);lastRaceHudUpdate=performance.now();}
+ const frameNow=performance.now();
+ // 계기판/랩 HUD는 8~11Hz로 제한하고, 렌더러 부하를 바꾸지 않도록 합니다.
+ if(raceState&&frameNow-lastRaceHudUpdate>120){updateRaceHud(latestPlayers,raceState);lastRaceHudUpdate=frameNow;}
  updateRacingDashboard();
+ updateAdaptivePerformance(frameNow);
  tickReplay();
  if(!renderer||!scene||!camera||!clock){tickShowroom(0);return;}
- const dt=Math.min(.05,clock.getDelta()),now=performance.now();
+ const dt=Math.min(.05,clock.getDelta()),now=frameNow;
  const cameraAlpha=1-Math.exp(-5.4*dt);
  // 서버의 30Hz 주행 샘플을 렌더 프레임마다 보간해 차량 자체의 좌우 떨림을 줄입니다.
  if(localRoot&&!replayMode){
@@ -2884,7 +2997,7 @@ function animate(){requestAnimationFrame(animate);
   if(!replayMode){const visual=sampleVisualSnapshot(entry.snapshots,now-REMOTE_RENDER_DELAY_MS);if(visual){entry.root.position.set(visual.x,0,visual.z);entry.root.rotation.y=visual.yaw;entry.root.userData.visualSpeed=visual.speed;entry.root.userData.currentControls=visual.controls;entry.root.userData.surface=visual.surface;}}
   animateVehicleParts(entry.root,dt);updateBoostSmoke(entry.root,dt,now);updateTireEffects(entry.root,dt,now);
  }
- updateEngineAudio();tickShowroom(dt);
+ if(now-lastEngineAudioUiAt>=50)updateEngineAudio();tickShowroom(dt);
  if(spectatorMode){
   camera.up.set(0,1,0);
   if(spectatorCameraMode==='overview'){
@@ -2974,6 +3087,6 @@ function animate(){requestAnimationFrame(animate);
  }
  renderer.render(scene,camera);
 }
-function onResize(){if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);const cfg=getQualityConfig();renderer.setPixelRatio(Math.min(devicePixelRatio||1,cfg.pixelRatio));renderer.shadowMap.enabled=cfg.shadows&&innerWidth>700;}resizeShowroom();}
+function onResize(){if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRendererResolution();const cfg=getQualityConfig();renderer.shadowMap.enabled=cfg.shadows&&innerWidth>700;}resizeShowroom();}
 </script>
 </body></html>
