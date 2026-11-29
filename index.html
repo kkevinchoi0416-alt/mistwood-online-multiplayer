@@ -751,14 +751,12 @@ let raceResultsShown = false;
 let remotePlayers = new Map();
 let latestPlayers = [];
 // 서버 스냅샷은 기존 30Hz 그대로 받고, 화면에서는 약간 늦춘 샘플을 매 프레임 보간합니다.
-const LOCAL_RENDER_DELAY_MS = 62;
+const LOCAL_RENDER_DELAY_MS = 45;
 const REMOTE_RENDER_DELAY_MS = 58;
 const SNAPSHOT_BUFFER_LIMIT = 9;
 let localSnapshotBuffer = [];
 let cameraFollowYaw = null;
 let cameraLookTarget = null;
-let cameraPositionVelocity = null;
-let cameraLookVelocity = null;
 let cameraPoseInitialized = false;
 let controls = { forward:false, reverse:false, left:false, right:false, brake:false };
 let lastInputAt = 0;
@@ -779,9 +777,10 @@ let performanceGoodSamples = 0;
 let adaptivePerformanceStep = 0;
 const ADAPTIVE_PERFORMANCE_LEVELS = [
  {pixel:1.00,forest:1.00},
- {pixel:.88,forest:.88},
- {pixel:.76,forest:.74},
- {pixel:.66,forest:.60}
+ {pixel:.88,forest:.90},
+ {pixel:.78,forest:.78},
+ {pixel:.68,forest:.62},
+ {pixel:.62,forest:.50}
 ];
 const WORLD_THEMES = Object.freeze({
  forest:{id:'forest',label:'울창한 숲',description:'침엽수와 활엽수, 이끼·관목이 있는 짙은 숲길입니다. 10개 트랙 모두에 적용됩니다.',sky:0x708b75,fog:0x708b75,groundTint:0xe0e6cf,road:0x30383a,edge:0xdce4d6,sun:0xffefcf,hemi:0xdff7ec,ambient:0x26372c},
@@ -964,8 +963,6 @@ function setCameraMode(mode){
  // 시점을 바꿀 때 이전 카메라의 지연된 방향값을 재사용하지 않습니다.
  if(localRoot)cameraFollowYaw=localRoot.rotation.y;
  cameraLookTarget=null;cameraPoseInitialized=false;
- if(cameraPositionVelocity)cameraPositionVelocity.set(0,0,0);
- if(cameraLookVelocity)cameraLookVelocity.set(0,0,0);
 }
 function cycleCamera(direction=1){const index=CAMERA_MODES.findIndex(item=>item.id===cameraMode);setCameraMode(CAMERA_MODES[(index+direction+CAMERA_MODES.length)%CAMERA_MODES.length].id);}
 function getQualityConfig(){return GRAPHICS_PRESETS[graphicsQuality]||GRAPHICS_PRESETS.balanced;}
@@ -988,6 +985,10 @@ function applyForestInstanceScale(){
 function applyAdaptivePerformanceLevel(){
  applyRendererResolution();
  applyForestInstanceScale();
+ // 프레임이 낮을 때 그림자 패스를 끄면 GPU 부담을 크게 줄일 수 있습니다.
+ const shadowsAllowed=getQualityConfig().shadows&&innerWidth>700&&adaptivePerformanceStep<2;
+ if(renderer)renderer.shadowMap.enabled=shadowsAllowed;
+ if(sunLight)sunLight.castShadow=shadowsAllowed;
  const label=el('graphicsQualityLabel');
  if(label){const cfg=getQualityConfig();label.textContent=cfg.label+(adaptivePerformanceStep?' · 자동 최적화':'');}
 }
@@ -995,17 +996,17 @@ function updateAdaptivePerformance(now){
  performanceFrameCount++;
  if(!performanceSampleAt){performanceSampleAt=now;return;}
  const elapsed=now-performanceSampleAt;
- if(elapsed<2400)return;
+ if(elapsed<1800)return;
  const fps=performanceFrameCount*1000/elapsed;
  performanceFrameCount=0;performanceSampleAt=now;
  // 실제 레이스/관전 중에만 자동 품질 보정을 수행합니다.
  if(!roomStarted&&!spectatorMode){performanceBadSamples=0;performanceGoodSamples=0;return;}
- if(fps<39){performanceBadSamples++;performanceGoodSamples=0;}
- else if(fps>54){performanceGoodSamples++;performanceBadSamples=0;}
+ if(fps<48){performanceBadSamples++;performanceGoodSamples=0;}
+ else if(fps>58){performanceGoodSamples++;performanceBadSamples=0;}
  else{performanceBadSamples=0;performanceGoodSamples=0;}
- if(performanceBadSamples>=2&&adaptivePerformanceStep<ADAPTIVE_PERFORMANCE_LEVELS.length-1){
+ if(performanceBadSamples>=1&&adaptivePerformanceStep<ADAPTIVE_PERFORMANCE_LEVELS.length-1){
   adaptivePerformanceStep++;performanceBadSamples=0;applyAdaptivePerformanceLevel();
- }else if(performanceGoodSamples>=6&&adaptivePerformanceStep>0){
+ }else if(performanceGoodSamples>=5&&adaptivePerformanceStep>0){
   adaptivePerformanceStep--;performanceGoodSamples=0;applyAdaptivePerformanceLevel();
  }
 }
@@ -3623,14 +3624,6 @@ function syncPlayerVisuals(players,snap=false){
  }
 }
 function lerpAngle(a,b,t){let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t;}
-// 목표점이 조금씩 흔들려도 카메라가 튀지 않도록 임계 감쇠 스프링으로 부드럽게 따라갑니다.
-function smoothDampVector(current,target,velocity,smoothTime,dt){
- const step=Math.max(0,Math.min(.05,dt)),omega=2/Math.max(.001,smoothTime),decay=Math.exp(-omega*step);
- const offset=current.clone().sub(target);
- const temp=velocity.clone().addScaledVector(offset,omega).multiplyScalar(step);
- velocity.addScaledVector(temp,-omega).multiplyScalar(decay);
- current.copy(target).addScaledVector(offset.add(temp),decay);
-}
 function animate(){requestAnimationFrame(animate);
  const frameNow=performance.now();
  // 계기판/랩 HUD는 8~11Hz로 제한하고, 렌더러 부하를 바꾸지 않도록 합니다.
@@ -3727,24 +3720,16 @@ function animate(){requestAnimationFrame(animate);
    camera.position.copy(desired);
    if(!cameraLookTarget)cameraLookTarget=look.clone();
    else cameraLookTarget.copy(look);
-   if(cameraPositionVelocity)cameraPositionVelocity.set(0,0,0);
-   if(cameraLookVelocity)cameraLookVelocity.set(0,0,0);
    cameraPoseInitialized=true;
    camera.lookAt(cameraLookTarget);
   }else{
-   // 위치와 시선 방향을 각각 임계 감쇠 방식으로 추적해 작은 서버 샘플 흔들림을 흡수합니다.
-   if(!cameraPositionVelocity)cameraPositionVelocity=new THREE.Vector3();
-   if(!cameraLookVelocity)cameraLookVelocity=new THREE.Vector3();
-   if(!cameraPoseInitialized){
-    camera.position.copy(desired);
-    cameraLookTarget=look.clone();
-    cameraPositionVelocity.set(0,0,0);cameraLookVelocity.set(0,0,0);
-    cameraPoseInitialized=true;
-   }else{
-    smoothDampVector(camera.position,desired,cameraPositionVelocity,.22,dt);
-    if(!cameraLookTarget)cameraLookTarget=look.clone();
-    smoothDampVector(cameraLookTarget,look,cameraLookVelocity,.16,dt);
-   }
+   // 별도 속도 벡터를 계속 만들지 않고 지수 보간으로 가볍게 추적합니다.
+   const positionRate=speed>26?7.2:speed>16?7.8:8.6;
+   const lookRate=speed>26?7.0:8.0;
+   const positionAlpha=1-Math.exp(-positionRate*dt);
+   const lookAlpha=1-Math.exp(-lookRate*dt);
+   if(!cameraPoseInitialized){camera.position.copy(desired);cameraLookTarget=look.clone();cameraPoseInitialized=true;}
+   else{camera.position.lerp(desired,positionAlpha);if(!cameraLookTarget)cameraLookTarget=look.clone();else cameraLookTarget.lerp(look,lookAlpha);}
    camera.lookAt(cameraLookTarget);
   }
   // 속도에 따른 FOV 변화는 적용하지 않습니다. 가속할 때 화면이 줌인/아웃되지 않습니다.
