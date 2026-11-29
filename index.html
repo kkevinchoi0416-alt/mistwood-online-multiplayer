@@ -950,8 +950,8 @@ function chooseWorldTheme(themeId,fromServer=false){
 
 function safeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(error){console.warn('설정 저장을 건너뜁니다.',error);}}
 function safeLoad(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback;}catch{return fallback;}}
-// HUD 좌표 저장 형식이 바뀐 버전에서는 이전의 겹친 패널 위치를 한 번 초기화합니다.
-const HUD_LAYOUT_VERSION=4;
+// HUD 기본 배치를 다시 적용하기 위해 저장된 사용자 HUD 좌표를 초기화합니다.
+const HUD_LAYOUT_VERSION=5;
 if(Number(safeLoad('mistwood-hud-layout-version',0))<HUD_LAYOUT_VERSION){safeStore('mistwood-hud-layouts',{});safeStore('mistwood-hud-layout-version',HUD_LAYOUT_VERSION);}
 function setCameraMode(mode){
  if(!CAMERA_MODES.some(item=>item.id===mode))return;cameraMode=mode;
